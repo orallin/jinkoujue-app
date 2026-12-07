@@ -99,6 +99,22 @@ body{background:var(--bg);color:var(--ink);
 .ke-line .c-yy,.ke-line .c-wx,.ke-line .c-wang{text-align:center}
 .ke-line .c-mark{text-align:left}
 .ke-spacer{height:8px}
+/* 可点击的贵神/将神/动象：下划线提示 */
+.ke-line[data-gj]{cursor:pointer}
+.ke-line[data-gj]:active{background:var(--red-soft)}
+.dong-link{cursor:pointer;color:var(--red);text-decoration:underline;text-underline-offset:2px}
+.dong-link:active{opacity:.6}
+/* 断课参考（默认折叠） */
+.duanke-card{background:#fff;border:1px solid var(--line);border-radius:14px;
+  margin-bottom:14px;overflow:hidden}
+.duanke-head{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;cursor:pointer}
+.duanke-label{color:var(--ink);font-size:15px;font-weight:600}
+.duanke-arrow{color:#999;transition:transform .2s}
+.duanke-card.open .duanke-arrow{transform:rotate(180deg)}
+.duanke-body{padding:0 16px 14px;border-top:1px solid var(--line);
+  font-size:12px;line-height:1.7;word-break:break-word}
+.duanke-body>div{margin-top:6px}
 /* 课式页操作按钮行 */
 .result-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tool-chip{flex:none;padding:8px 12px;border:1px solid #d8d8dc;border-radius:16px;
@@ -167,6 +183,20 @@ body{background:var(--bg);color:var(--ink);
 .ios-dlg-btn.cancel{background:#fff;border:1.5px solid var(--red);color:var(--red)}
 .ios-dlg-btn.ok{background:var(--red);border:1.5px solid var(--red);color:#fff}
 .empty-tip{text-align:center;color:#b0b0b5;padding:60px 20px;font-size:15px}
+
+/* 歌诀详情蒙版 */
+.gejue-dialog{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.4);padding:0 28px}
+.gejue-card{width:100%;max-width:380px;background:#fff;border-radius:16px;overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.gejue-title{font-size:19px;font-weight:700;color:var(--red);padding:22px 20px 10px;text-align:center}
+.gejue-text{font-size:14px;line-height:1.8;color:var(--ink);padding:0 20px 18px;
+  white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
+.gejue-text.wd-center{text-align:center}
+.gejue-text .gj-label{color:var(--muted);font-size:13px}
+.gejue-foot{border-top:1px solid var(--line);display:flex;justify-content:flex-end;padding:12px 20px}
+.gejue-close{border:none;background:var(--red);color:#fff;border-radius:20px;
+  padding:9px 24px;font-size:15px;cursor:pointer}
 
 /* 占位页 */
 .placeholder{text-align:center;color:#9a9aa0;padding:120px 20px;font-size:22px}

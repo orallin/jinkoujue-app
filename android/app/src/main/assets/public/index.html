@@ -82,6 +82,15 @@
     <!-- 课式 -->
     <div class="ke" id="resultKe"></div>
 
+    <!-- 断课参考（默认折叠） -->
+    <div class="duanke-card" id="duankeCard">
+      <div class="duanke-head" id="duankeHead">
+        <span class="duanke-label">断课参考</span>
+        <span class="duanke-arrow" id="duankeArrow">▾</span>
+      </div>
+      <div class="duanke-body hidden" id="duankeBody"></div>
+    </div>
+
     <!-- 操作按钮行 -->
     <div class="result-tools" id="resultTools">
       <button class="tool-chip" id="toolDifeng">更换地分[<b id="toolDifengVal">子</b>] <span class="chev">▾</span></button>
@@ -133,6 +142,15 @@
 
   <!-- 通用弹窗层 -->
   <div class="sheet-mask hidden" id="sheetMask"></div>
+
+  <!-- 歌诀详情蒙版（贵神/将神/动象） -->
+  <div class="gejue-dialog hidden" id="dialogGejue">
+    <div class="gejue-card">
+      <div class="gejue-title" id="gejueTitle"></div>
+      <div class="gejue-text" id="gejueText"></div>
+      <div class="gejue-foot"><button class="gejue-close" id="gejueClose">关闭</button></div>
+    </div>
+  </div>
 
   <!-- 时间选择弹窗 -->
   <div class="sheet hidden" id="sheetTime">

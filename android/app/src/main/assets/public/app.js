@@ -188,7 +188,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete','dialogGejue'].forEach(id=>$(id).classList.add('hidden'));
   }
   $('sheetMask').addEventListener('click',closeAll);
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
@@ -336,6 +336,7 @@
       lastResult={opts:opts, result:r};
       renderResultInfo(); updateResultTools();
       $('resultKe').innerHTML=renderKe(r);
+      $('duankeBody').innerHTML=renderDuanke(r);
     }catch(e){ toast('重排失败：'+e.message); }
   }
   function doPai(){
@@ -347,6 +348,8 @@
       currentRecordId=null;
       renderResultInfo(); updateResultTools(); renderRecordInfo();
       $('resultKe').innerHTML=renderKe(r);
+      $('duankeBody').innerHTML=renderDuanke(r);
+      closeDuanke();
       showPage('result');
     }catch(e){ toast('排盘失败：'+e.message); }
   }
@@ -372,6 +375,55 @@
   });
   $('toolQuangong').addEventListener('click',()=>toast('全宫功能待规划'));
 
+  // ---------- 断课参考折叠 ----------
+  function closeDuanke(){
+    $('duankeCard').classList.remove('open');
+    $('duankeBody').classList.add('hidden');
+    $('duankeArrow').textContent='▾';
+  }
+  $('duankeHead').addEventListener('click',()=>{
+    const open=$('duankeCard').classList.toggle('open');
+    $('duankeBody').classList.toggle('hidden',!open);
+    $('duankeArrow').textContent=open?'▴':'▾';
+  });
+
+  // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
+  function openGejue(title,text,center){
+    $('gejueTitle').textContent=title;
+    $('gejueText').textContent=text;
+    $('gejueText').classList.toggle('wd-center',!!center);
+    $('dialogGejue').classList.remove('hidden');
+  }
+  function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
+  $('gejueClose').addEventListener('click',closeGejue);
+  $('dialogGejue').addEventListener('click',e=>{ if(e.target===$('dialogGejue')) closeGejue(); });
+  $('resultKe').addEventListener('click',e=>{
+    const row=e.target.closest && e.target.closest('[data-gj]');
+    if(row){
+      if(!lastResult) return;
+      const f=lastResult.result['四位'];
+      if(row.dataset.gj==='gui'){
+        const g=f['贵神'];
+        const name=(g['支']==='丑')?'贵人':(g['全名']||g['简称']);
+        const key=g['简称'];
+        const text=J.GUI_GEJUE[key]||'（暂无该贵神歌诀）';
+        openGejue(name,text);
+      }else{
+        const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
+        const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
+        openGejue(name,text);
+      }
+      return;
+    }
+    const dong=e.target.closest && e.target.closest('[data-dong]');
+    if(dong){
+      const name=dong.dataset.dong, info=DONG_INFO[name];
+      if(!info) return;
+      const isWuDong=['妻动','官动','贼动','财动','鬼动'].indexOf(name)>=0;
+      openGejue(name,info.full,isWuDong);
+    }
+  });
+
   // ---------- 课式渲染（干支五行着色，断课参考纯文本） ----------
   function wxSpan(text){
     let out='';
@@ -382,6 +434,18 @@
     return out;
   }
   function col(text){ return esc(text); }
+  // 五动：标准古诀全文（每行两句，共四行八句）；三动无歌诀，直接列所主内容
+  const DONG_INFO={
+    '妻动':{cond:'干克方', full:'妻动于妻妾，官财防损折\n测人人在家，访人人不悦\n外边来索取，卑下有口舌\n论物多翻正，下旁或有缺'},
+    '官动':{cond:'神克干', full:'官动利求官，相逢禄位迁\n常人公府事，有位望财难\n合得官中物，休从外处干\n得财防暗损，问病在喉咽'},
+    '贼动':{cond:'神克将', full:'贼动内贼生，勾连诈不明\n损财卑幼病，谋望必无成\n架媾奸私意，偷攘婉转移\n卦爻终暗昧，病恐亦非轻'},
+    '财动':{cond:'将克神', full:'财动利求财，占官定不谐\n家中人出外，妻妾并身灾\n疾病忧难瘥，营求喜自来\n财物终有损，职位恐多乖'},
+    '鬼动':{cond:'方克干', full:'鬼动忧灾怪，官亨人出外\n争讼带他人，乖戾因间外\n口舌共喧争，冤仇皆损害\n痊病物仰合，家宅未安泰'},
+    '父母动':{cond:'方生干', full:'方生干为父母动，主文书、书信、职称可得。\n问入职、调动、录取、资质、职称等，主有正式文书下来；\n与聚管吉格并见，能成之象更实；\n落空则文书虚、手续迟，须待出空。'},
+    '子孙动':{cond:'干生方', full:'干生方为子孙动，主添人进口、外来财物。'},
+    '兄弟动':{cond:'干方同气', full:'干方同气为兄弟动，事在比肩朋友，多争执不成。'}
+  };
+  // 贵神/将神行是否可点：整行点击弹对应歌诀
   function renderKe(r){
     const p=r['四柱'], f=r['四位'], w=r['旺衰'];
     const yy={'阳':'+','阴':'-'};
@@ -397,8 +461,8 @@
     function yySym(v){ return (v==='阳'||v==='+')?'+':'-'; }
     // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
     // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
-    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark){
-      return '<div class="ke-line">'+
+    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj){
+      return '<div class="ke-line"'+(gj?' data-gj="'+gj+'"':'')+'>'+
         '<span class="c-label">'+col(label+'：')+'</span>'+
         '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
         '<span class="c-zhi ke-strong">'+wxSpan(zhi)+'</span>'+
@@ -423,8 +487,8 @@
     // 人元：单字，天干格空；贵神落丑（天乙贵人）显示为「贵人」
     L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
     const guiShen = f['贵神']['支']==='丑' ? '贵人' : (f['贵神']['全名']||f['贵神']['简称']);
-    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支']));
-    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支']));
+    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支'],'gui'));
+    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支'],'jiang'));
     L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
     L.push('<div class="ke-spacer"></div>');
     ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
@@ -432,12 +496,26 @@
       L.push('<div>'+col(wei+'：'+(vals.join('、')||'无'))+'</div>');
     });
     L.push('<div class="ke-spacer"></div>');
-    L.push('<div>'+col('五动：'+(r['动象']['五动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
+    // 五动/三动：动名可点击弹歌诀与所主
+    const dongLine=(label,arr,withCond)=>{
+      const items=arr.length?arr.map(x=>{
+        const name=x.split('(')[0], cond=x.match(/\(([^)]+)\)/);
+        return '<span class="dong-link" data-dong="'+col(name)+'"'+(cond?' data-dong-cond="'+col(cond[1])+'"':'')+'>'+col(name)+'</span>'+(withCond&&cond?'('+col(cond[1])+')':'');
+      }).join('、'):'无';
+      return '<div>'+col(label)+'：'+items+'</div>';
+    };
+    L.push(dongLine('五动',r['动象']['五动'],true));
     const wdg=r['动象']['五动天干']||[];
-    if(wdg.length) L.push('<div>'+col('五动·天干：'+wdg.join('、'))+'</div>');
-    L.push('<div>'+col('三动：'+(r['动象']['三动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
-    L.push('<div class="ke-spacer"></div>');
-    L.push('<div><span class="kw">── 断课参考 ──</span></div>');
+    if(wdg.length) L.push(dongLine('五动·天干',wdg,true));
+    L.push(dongLine('三动',r['动象']['三动'],true));
+    return L.join('');
+  }
+
+  // 断课参考：独立模块，默认折叠（用爻/入式歌/格局/聚管/用爻歌诀）
+  function renderDuanke(r){
+    const p=r['四柱'], f=r['四位'], w=r['旺衰'];
+    const yw=r['用爻']['位置'];
+    const L=[];
     L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
     const rushi=r['入式歌']||[];
     const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
@@ -453,7 +531,6 @@
     if(yw==='将神') gejue=J.JIANG_GEJUE[f['将神']['支']]||'';
     else if(yw==='贵神') gejue=J.GUI_GEJUE[f['贵神']['简称']]||'';
     if(gejue){ L.push('<div>'+col('用爻歌诀：')+'</div>'); gejue.split('\n').forEach(x=>L.push('<div>'+col(x)+'</div>')); }
-    // 人元行核心字着色：单独处理（上面 line 用了 col 纯文本，这里再补一次着色版本）
     return L.join('');
   }
 
@@ -611,6 +688,8 @@
     const rr=J.build(r.opts);
     lastResult={opts:r.opts, result:rr};
     $('resultKe').innerHTML=renderKe(rr);
+    $('duankeBody').innerHTML=renderDuanke(rr);
+    closeDuanke();
     // 记录信息（优先用记录里保存的内容）
     const n={feedback:r.feedback||'', duanke:r.duanke||''};
     $('recordSummary').textContent=noteSummary(n);
