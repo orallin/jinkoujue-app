@@ -189,7 +189,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete','dialogGejue'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
   }
   $('sheetMask').addEventListener('click',closeAll);
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
@@ -327,7 +327,6 @@
   }
   function updateResultTools(){
     $('toolDifengVal').textContent=st.difeng;
-    $('toolJiangVal').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
   }
   function rerenderResult(){
     if(!lastResult) return;
@@ -360,11 +359,20 @@
 
   // 课式页工具按钮
   $('toolDifeng').addEventListener('click',()=>openDifengSheet('更换地分'));
-  $('toolJiang').addEventListener('click',()=>{
-    document.querySelectorAll('#sheetJiang [data-boundary]').forEach(b=>b.classList.toggle('on',b.dataset.boundary===st.boundary));
-    $('jiangCurrent').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
-    buildJiangGrid(); openSheet('sheetJiang');
-  });
+  // 复制：优先 execCommand（WebView/本地预览里 Clipboard API 常被拒绝），失败再回退 Clipboard API
+  function copyTextSync(text){
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=text;
+      ta.style.position='fixed'; ta.style.top='0'; ta.style.left='-9999px'; ta.style.opacity='0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try{ ta.setSelectionRange(0, text.length); }catch(e){}
+      const ok=document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    }catch(e){ return false; }
+  }
   $('toolCopy').addEventListener('click',()=>{
     // 只复制占问内容 + 课式内容（含空亡/四位/五动三动等），不含断课参考模块
     const q='占问：'+(st.question||'（未填写占问）');
@@ -377,15 +385,78 @@
       if(cut>=0) keText=keText.slice(0,cut).replace(/\s+$/,'');
     }
     const text=q+'\n日期：'+date+'\n\n'+keText;
+    if(copyTextSync(text)){ toast('课式已复制'); return; }
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(()=>toast('课式已复制')).catch(()=>toast('复制失败'));
+      navigator.clipboard.writeText(text).then(()=>toast('课式已复制')).catch(()=>manualCopy(text));
     }else{
-      const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
-      ta.select(); try{document.execCommand('copy'); toast('课式已复制');}catch(e){toast('复制失败');}
-      document.body.removeChild(ta);
+      manualCopy(text);
     }
   });
-  $('toolQuangong').addEventListener('click',()=>toast('全宫功能待规划'));
+  // 兜底：两条自动路径都失败时，显示可选中文本框，提示长按复制
+  function manualCopy(text){
+    let ta=document.getElementById('manualCopyTa');
+    if(!ta){
+      ta=document.createElement('textarea');
+      ta.id='manualCopyTa';
+      ta.style.cssText='position:fixed;left:12px;right:12px;bottom:70px;width:calc(100% - 24px);height:120px;'
+        +'z-index:9999;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;background:#fff;color:var(--ink)';
+      document.body.appendChild(ta);
+      ta.addEventListener('blur',()=>{ setTimeout(()=>ta.remove(),300); });
+    }
+    ta.value=text; ta.style.display='block'; ta.focus(); ta.select();
+    try{ ta.setSelectionRange(0, text.length); }catch(e){}
+    toast('请长按选择复制');
+  }
+  // ---------- 全宫：十二宫位，每格以该地支起一课 ----------
+  // 方位：巳午未申 / 辰…酉 / 卯…戌 / 寅丑子亥，中心 2×2 为说明
+  const QG_LAYOUT=[
+    ['巳',1,1],['午',1,2],['未',1,3],['申',1,4],
+    ['辰',2,1],['酉',2,4],
+    ['卯',3,1],['戌',3,4],
+    ['寅',4,1],['丑',4,2],['子',4,3],['亥',4,4]
+  ];
+  function qgWangCls(v){
+    // 仅旺、死标红，其余（相/休/囚）用中性黑
+    return (v==='旺'||v==='死')?'qg-wang-bad':'qg-wang-ok';
+  }
+  function qgCellHtml(z,cIdx,rIdx){
+    const opts=buildOpts(); opts.difeng=z;
+    const r=J.build(opts), f=r['四位'], w=r['旺衰'];
+    // 每格一个标准课式竖列：天干/核心支拆开落列，人元·贵神支·将神支·地分竖直对齐同一列
+    // 行：c-gan 天干 | c-zhi 核心支 | c-shen 神名 | c-wang 旺衰
+    const line=(gan,zhi,shen,wang)=>
+      '<span class="qg-gan">'+(gan?wxSpan(gan,false):'')+'</span>'+
+      '<span class="qg-zhi">'+wxSpan(zhi,false)+'</span>'+
+      '<span class="qg-shen">'+col(shen)+'</span>'+
+      '<span class="qg-wang '+qgWangCls(wang)+'">'+col(wang)+'</span>';
+    const guiShen=(f['贵神']['支']==='丑')?'贵人':(f['贵神']['全名']||f['贵神']['简称']);
+    const jiangShen=J.JIANG_NAMES[f['将神']['支']]||'';
+    return '<div class="qg-cell'+(z===st.difeng?' on':'')+'" data-z="'+z+'" style="grid-column:'+cIdx+';grid-row:'+rIdx+'">'+
+      line('',f['人元'],'',w['人元']['旺衰'])+
+      line(f['贵神']['干'],f['贵神']['支'],guiShen,w['贵神']['旺衰'])+
+      line(f['将神']['干'],f['将神']['支'],jiangShen,w['将神']['旺衰'])+
+      line('',f['地分'],'',w['地分']['旺衰'])+
+      '</div>';
+  }
+  function renderQuangong(){
+    let html='';
+    QG_LAYOUT.forEach(x=>{ html+=qgCellHtml(x[0],x[1],x[2]); });
+    html+='<div class="qg-note"><div class="qg-note-inner">点击对应【十二宫位】<br>可以切换地分显示</div></div>';
+    $('qgGrid').innerHTML=html;
+  }
+  $('toolQuangong').addEventListener('click',()=>{
+    if(!lastResult){ toast('请先排盘'); return; }
+    renderQuangong();
+    closeAll(); $('dialogQuangong').classList.remove('hidden');
+  });
+  $('dialogQuangong').addEventListener('click',e=>{ if(e.target===$('dialogQuangong')) closeAll(); });
+  $('qgGrid').addEventListener('click',e=>{
+    const cell=e.target.closest && e.target.closest('.qg-cell');
+    if(!cell) return;
+    const z=cell.dataset.z;
+    st.difeng=z; $('difengVal').textContent=z;
+    closeAll(); rerenderResult(); toast('地分已切换为 '+z);
+  });
 
   // ---------- 断课参考折叠 ----------
   function closeDuanke(){
@@ -407,7 +478,6 @@
     $('dialogGejue').classList.remove('hidden');
   }
   function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
-  $('gejueClose').addEventListener('click',closeGejue);
   $('dialogGejue').addEventListener('click',e=>{ if(e.target===$('dialogGejue')) closeGejue(); });
   $('resultKe').addEventListener('click',e=>{
     // 天干点击（比 data-gj 整行更具体，必须先判断）
@@ -545,9 +615,8 @@
     return L.join('');
   }
 
-  // 断课参考：独立模块，默认折叠（用爻/入式歌/格局/聚管/用爻歌诀）
+  // 断课参考：独立模块，默认折叠（用爻/入式歌/格局/聚管）
   function renderDuanke(r){
-    const p=r['四柱'], f=r['四位'], w=r['旺衰'];
     const yw=r['用爻']['位置'];
     const L=[];
     L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
@@ -561,10 +630,6 @@
     const jg=r['五行聚管'];
     if(jg) L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
     else L.push('<div>'+col('五行聚管：古诀未载，按聚行之势与余行生克参断')+'</div>');
-    let gejue='';
-    if(yw==='将神') gejue=J.JIANG_GEJUE[f['将神']['支']]||'';
-    else if(yw==='贵神') gejue=J.GUI_GEJUE[f['贵神']['简称']]||'';
-    if(gejue){ L.push('<div>'+col('用爻歌诀：')+'</div>'); gejue.split('\n').forEach(x=>L.push('<div>'+col(x)+'</div>')); }
     return L.join('');
   }
 

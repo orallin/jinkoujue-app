@@ -43,7 +43,7 @@ body{background:var(--bg);color:var(--ink);
   padding:16px 18px;font-size:16px;color:var(--ink);display:flex;align-items:center;
   justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,.02)}
 .question-field{margin-bottom:2px}
-.question-field input{flex:1;border:none;outline:none;background:none;font-size:16px;color:var(--ink)}
+.question-field input{flex:1;border:none;outline:none;background:none;font-size:14px;color:var(--ink)}
 .question-field input::placeholder{color:#b0b0b5}
 .clear-btn{border:none;background:none;color:#bbb;font-size:20px;cursor:pointer;padding:0 2px}
 .counter{text-align:right;color:#a8a8ad;font-size:13px;margin:8px 6px 14px}
@@ -74,27 +74,29 @@ body{background:var(--bg);color:var(--ink);
   font-size:13px;color:#666;line-height:1.7;margin-bottom:14px;word-break:break-all}
 /* 日期 + 占问卡片 */
 .info-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
-  font-size:16px;line-height:1.7;margin-bottom:14px;word-break:break-word}
+  font-size:14px;line-height:1.7;margin-bottom:14px;word-break:break-word}
 .info-card .info-date{color:var(--ink)}
 .info-card .info-q{color:var(--ink);margin-top:2px}
 /* 课式卡片：固定网格点位，每列精确对齐 */
 #page-result{padding-left:12px;padding-right:12px}
 .ke{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 10px;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
-  font-size:12px;line-height:1.7;margin-bottom:14px;white-space:normal;word-break:break-word}
+  font-size:14px;line-height:1.7;margin-bottom:14px;white-space:normal;word-break:break-word}
 .wx-木{color:var(--wood)} .wx-火{color:var(--fire)} .wx-土{color:var(--earth)}
 .wx-金{color:var(--metal)} .wx-水{color:var(--water)}
 .kong{color:#e03131}.kw{color:#374151}
 .ke-strong{font-weight:700}
 /* 四柱行 / 空亡行：禁止换行，缩小字号保证一行看完 */
-.ke-pillars{white-space:nowrap;font-size:13px}
-.ke-kong-row{white-space:nowrap;font-size:12px}
+.ke-pillars{white-space:nowrap;font-size:15px}
+.ke-kong-row{white-space:nowrap;font-size:14px}
 /* 四位行：9 个固定列，丁癸同列、丙丑未子同列、阴阳/五行/旺衰/空各占固定点 */
 .ke-line{display:grid;
-  grid-template-columns:40px 14px 14px 34px 16px 18px 16px 16px 1fr;
+  grid-template-columns:44px 16px 20px 34px 16px 18px 16px 16px 1fr;
   column-gap:0;white-space:nowrap;align-items:center;min-height:22px}
 .ke-line>span{display:block}
 .ke-line .c-label{text-align:left}
+/* 天干与地支拉开间距，避免贵神/将神点击误触；人元/地分同在 c-zhi 仍互相对齐 */
+.ke-line .c-zhi{padding-left:5px}
 .ke-line .c-gan,.ke-line .c-zhi,.ke-line .c-shen,.ke-line .c-yong,
 .ke-line .c-yy,.ke-line .c-wx,.ke-line .c-wang{text-align:center}
 .ke-line .c-mark{text-align:left}
@@ -112,16 +114,16 @@ body{background:var(--bg);color:var(--ink);
   margin-bottom:14px;overflow:hidden}
 .duanke-head{display:flex;align-items:center;justify-content:space-between;
   padding:14px 16px;cursor:pointer}
-.duanke-label{color:var(--ink);font-size:15px;font-weight:600}
+.duanke-label{color:var(--ink);font-size:15px;font-weight:400}
 .duanke-arrow{color:#999;transition:transform .2s}
 .duanke-card.open .duanke-arrow{transform:rotate(180deg)}
-.duanke-body{padding:0 16px 14px;border-top:1px solid var(--line);
-  font-size:12px;line-height:1.7;word-break:break-word}
-.duanke-body>div{margin-top:6px}
+.duanke-body{padding:0 12px 8px;border-top:1px solid var(--line);
+  font-size:14px;line-height:1.7;word-break:break-word;font-weight:400}
+.duanke-body>div{margin-top:3px}
 /* 课式页操作按钮行 */
-.result-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tool-chip{flex:none;padding:8px 12px;border:1px solid #d8d8dc;border-radius:16px;
-  background:#fff;color:#333;font-size:13px;cursor:pointer;white-space:nowrap}
+.result-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tool-chip{flex:none;padding:4px 10px;border:1px solid #d8d8dc;border-radius:14px;
+  background:#fff;color:#333;font-size:12px;line-height:16px;cursor:pointer;white-space:nowrap}
 .tool-chip:active{background:var(--red-soft)}
 .tool-chip b{font-weight:600;color:var(--ink)}
 .tool-chip .chev{color:#999}
@@ -197,9 +199,29 @@ body{background:var(--bg);color:var(--ink);
   white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
 .gejue-text.wd-center{text-align:center}
 .gejue-text .gj-label{color:var(--muted);font-size:13px}
-.gejue-foot{border-top:1px solid var(--line);display:flex;justify-content:flex-end;padding:12px 20px}
-.gejue-close{border:none;background:var(--red);color:#fff;border-radius:20px;
-  padding:9px 24px;font-size:15px;cursor:pointer}
+/* 全宫十二宫位面板 */
+.qg-dialog{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.4);padding:0 10px}
+.qg-card{width:100%;max-width:352px;background:#fff;border-radius:14px;padding:12px;
+  box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.qg-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,96px);
+  border:1px solid #d8d8dc;border-radius:8px;overflow:hidden}
+/* 每格标准课式竖列：天干 | 核心支(竖直对齐) | 神名 | 旺衰 */
+/* 神名列撑满剩余宽度并右对齐，使神名与旺衰一起贴住格子右边，核心支仍在左侧竖列 */
+.qg-cell{display:grid;grid-template-columns:14px 14px 1fr 14px;column-gap:0;
+  border-right:1px solid #e5e5e8;border-bottom:1px solid #e5e5e8;padding:4px 2px;
+  font-size:14px;line-height:1.5;cursor:pointer;white-space:nowrap;overflow:hidden;align-items:center}
+.qg-cell.on{background:var(--red-soft)}
+.qg-cell:active{opacity:.65}
+.qg-cell .qg-gan{text-align:center}
+.qg-cell .qg-zhi{text-align:center}
+.qg-cell .qg-shen{overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:14px;padding-left:4px}
+.qg-cell .qg-wang{text-align:right}
+.qg-note{grid-column:2/4;grid-row:2/4;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:8px;color:#333;font-size:13px;line-height:1.9}
+.qg-note .qg-note-inner{max-width:170px}
+.qg-wang-ok{color:#333}
+.qg-wang-bad{color:var(--red)}
 
 /* 占位页 */
 .placeholder{text-align:center;color:#9a9aa0;padding:120px 20px;font-size:22px}

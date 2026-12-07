@@ -94,7 +94,6 @@
     <!-- 操作按钮行 -->
     <div class="result-tools" id="resultTools">
       <button class="tool-chip" id="toolDifeng">更换地分[<b id="toolDifengVal">子</b>] <span class="chev">▾</span></button>
-      <button class="tool-chip" id="toolJiang">移神换将[<b id="toolJiangVal">节气</b>] <span class="chev">▾</span></button>
       <button class="tool-chip" id="toolQuangong">全宫</button>
       <button class="tool-chip" id="toolCopy">复制</button>
       <button class="tool-chip" id="saveBtn">保存</button>
@@ -148,7 +147,13 @@
     <div class="gejue-card">
       <div class="gejue-title" id="gejueTitle"></div>
       <div class="gejue-text" id="gejueText"></div>
-      <div class="gejue-foot"><button class="gejue-close" id="gejueClose">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 全宫：十二宫位（每格以该地支起一课） -->
+  <div class="qg-dialog hidden" id="dialogQuangong">
+    <div class="qg-card">
+      <div class="qg-grid" id="qgGrid"></div>
     </div>
   </div>
 
