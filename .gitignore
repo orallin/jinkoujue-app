@@ -1,0 +1,24 @@
+# 依赖（CI 里用 npm ci 重新安装）
+node_modules/
+
+# 本地环境 / 日志
+local.properties
+*.log
+.DS_Store
+
+# WorkBuddy 预览缓存
+www/.workbuddy/
+**/.workbuddy/
+
+# 编辑器
+.idea/
+.vscode/
+*.iml
+
+# Android 构建产物（android/.gitignore 里也有，这里再兜底）
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+*.apk
+*.aab
