@@ -99,11 +99,14 @@ body{background:var(--bg);color:var(--ink);
 .ke-line .c-yy,.ke-line .c-wx,.ke-line .c-wang{text-align:center}
 .ke-line .c-mark{text-align:left}
 .ke-spacer{height:8px}
-/* 可点击的贵神/将神/动象：下划线提示 */
+/* 可点击的贵神/将神/动象：不加下划线 */
 .ke-line[data-gj]{cursor:pointer}
 .ke-line[data-gj]:active{background:var(--red-soft)}
-.dong-link{cursor:pointer;color:var(--red);text-decoration:underline;text-underline-offset:2px}
+.dong-link{cursor:pointer;color:var(--red)}
 .dong-link:active{opacity:.6}
+/* 可点击的天干（所主内容）：不加下划线 */
+[data-gan]{cursor:pointer}
+[data-gan]:active{opacity:.6}
 /* 断课参考（默认折叠） */
 .duanke-card{background:#fff;border:1px solid var(--line);border-radius:14px;
   margin-bottom:14px;overflow:hidden}

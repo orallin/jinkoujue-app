@@ -33,6 +33,7 @@
     archiveGroup: 'g_all'
   };
   let currentRecordId = null; // 从档案打开时对应的记录 id
+  let resultReturnPage = 'tool'; // 课式页来源页：tool=起课，archive=档案；返回按钮与侧滑都回到这里
 
   function pad(n){ return String(n).padStart(2,'0'); }
   function nowStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
@@ -346,6 +347,7 @@
       const r=J.build(opts);
       lastResult={opts:opts, result:r};
       currentRecordId=null;
+      resultReturnPage='tool'; // 由起课页排盘进入
       renderResultInfo(); updateResultTools(); renderRecordInfo();
       $('resultKe').innerHTML=renderKe(r);
       $('duankeBody').innerHTML=renderDuanke(r);
@@ -354,7 +356,7 @@
     }catch(e){ toast('排盘失败：'+e.message); }
   }
   $('paiBtn').addEventListener('click',doPai);
-  $('resultBack').addEventListener('click',()=>showPage('tool'));
+  $('resultBack').addEventListener('click',()=>showPage(resultReturnPage));
 
   // 课式页工具按钮
   $('toolDifeng').addEventListener('click',()=>openDifengSheet('更换地分'));
@@ -364,7 +366,17 @@
     buildJiangGrid(); openSheet('sheetJiang');
   });
   $('toolCopy').addEventListener('click',()=>{
-    const text = lastResult ? J.fmtText(lastResult.result) : $('resultKe').innerText;
+    // 只复制占问内容 + 课式内容（含空亡/四位/五动三动等），不含断课参考模块
+    const q='占问：'+(st.question||'（未填写占问）');
+    const m=(st.time||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+    const date=m?(m[1]+'年'+m[2]+'月'+m[3]+'日 '+m[4]+':'+m[5]+':00'):(st.time||'');
+    let keText='';
+    if(lastResult){
+      keText=J.fmtText(lastResult.result);
+      const cut=keText.indexOf('断课参考');
+      if(cut>=0) keText=keText.slice(0,cut).replace(/\s+$/,'');
+    }
+    const text=q+'\n日期：'+date+'\n\n'+keText;
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(()=>toast('课式已复制')).catch(()=>toast('复制失败'));
     }else{
@@ -398,6 +410,13 @@
   $('gejueClose').addEventListener('click',closeGejue);
   $('dialogGejue').addEventListener('click',e=>{ if(e.target===$('dialogGejue')) closeGejue(); });
   $('resultKe').addEventListener('click',e=>{
+    // 天干点击（比 data-gj 整行更具体，必须先判断）
+    const ganEl=e.target.closest && e.target.closest('[data-gan]');
+    if(ganEl){
+      const ch=ganEl.dataset.gan, text=GAN_INFO[ch];
+      if(text) openGejue(ch,text,false); // 参考三动：左对齐
+      return;
+    }
     const row=e.target.closest && e.target.closest('[data-gj]');
     if(row){
       if(!lastResult) return;
@@ -407,11 +426,11 @@
         const name=(g['支']==='丑')?'贵人':(g['全名']||g['简称']);
         const key=g['简称'];
         const text=J.GUI_GEJUE[key]||'（暂无该贵神歌诀）';
-        openGejue(name,text);
+        openGejue(name,text,true); // 神将歌诀居中
       }else{
         const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
-        openGejue(name,text);
+        openGejue(name,text,true); // 神将歌诀居中
       }
       return;
     }
@@ -425,11 +444,13 @@
   });
 
   // ---------- 课式渲染（干支五行着色，断课参考纯文本） ----------
-  function wxSpan(text){
+  // clickable=false 时只着色不加 data-gan：用于起课时间四柱行，天干不弹所主
+  function wxSpan(text, clickable){
     let out='';
     for(const ch of text){
       const w=J.GAN_WX[ch]||J.ZHI_WX[ch];
-      out+= w?'<span class="wx-'+w+'">'+ch+'</span>':esc(ch);
+      const isGan=(clickable!==false) && !!GAN_INFO[ch]; // 十天干可点击弹所主
+      out+= '<span'+(w?' class="wx-'+w+'"':'')+(isGan?' data-gan="'+ch+'"':'')+'>'+esc(ch)+'</span>';
     }
     return out;
   }
@@ -444,6 +465,19 @@
     '父母动':{cond:'方生干', full:'方生干为父母动，主文书、书信、职称可得。\n问入职、调动、录取、资质、职称等，主有正式文书下来；\n与聚管吉格并见，能成之象更实；\n落空则文书虚、手续迟，须待出空。'},
     '子孙动':{cond:'干生方', full:'干生方为子孙动，主添人进口、外来财物。'},
     '兄弟动':{cond:'干方同气', full:'干方同气为兄弟动，事在比肩朋友，多争执不成。'}
+  };
+  // 十天干所主（课式中天干点击弹窗展示，效果参考三动）
+  const GAN_INFO={
+    '甲':'甲为天福星，宜行恩施惠，成功赏德，吉庆喜美，婚姻可成，升官发财，喜乐康宁，家长、领导、文字、老翁、荣华富贵，金榜题名，旺相一生禄位清闲，眉清目秀富豪称，品德高尚受尊。',
+    '乙':'乙为天德星，宜施恩尚德，敛恤抚告，旺相求财有德，交易合成，门户兴旺，受克时盗贼损害，斗讼官司，损车损人伤四肢。',
+    '丙':'丙为天威星：宜发号施令，以显雄威，又主暴躁、火光、血光，受克时被外人剑伤或有水灾、烫伤、凶伤、头痛、头晕、斗讼官司、文字争执、忧愁伤残。',
+    '丁':'丁为阴火：主烟光、鬼怪、血灾、凶伤、火光伤残，因妇女发生斗讼和牢狱之灾，虚惊及被外人谋害；受克时灾可减轻。',
+    '戊':'戊为天武：宜发号施令，受克，外来官讼，家宅损破，究穷及破产，如旺相主先贫后富，出访有得。斗打官司，伤灾、胃病，田宅斗讼及邻居口角，及亲属发生斗打。',
+    '己':'己为六合：宜修疆理域，阴私事，得酒食，得阴人田宅，或因田土而斗讼官司，受克主伤身损财。',
+    '庚':'庚为天狱：主官灾伤残，凶祸、军人、凶丧、凶死在外，血光，车祸被火克主凶伤残致命。见水土无事，见木主刑狱，斗打事。',
+    '辛':'辛为天庭：宜正法治囚，不利吉事，见火主外丧凶事，天灾人祸，伤动骨，被暗箭所伤，有肺病及呼吸道之病，又主更改门户数次，有克时主外贼伤身。',
+    '壬':'壬为盗贼：毒药、水灾、伤骨、伤腰、肾病、尿道病、寡妇孤儿、丢失、冤屈、邪淫、奸私、暗昧婚姻、情外有遇。',
+    '癸':'癸为积蓄锐气：乞索之物、田宅房屋、斗讼事、水灾伤人、走失四足动物、婚姻斗讼、争婚姻事。'
   };
   // 贵神/将神行是否可点：整行点击弹对应歌诀
   function renderKe(r){
@@ -476,8 +510,8 @@
     }
     const yw=r['用爻']['位置'];
     const L=[];
-    // 四柱行：干支与「年月日时」均加粗，禁止换行
-    L.push('<div class="ke-pillars"><span class="ke-strong">'+wxSpan(p['年'])+'年 '+wxSpan(p['月'])+'月 '+wxSpan(p['日'])+'日 '+wxSpan(p['时'])+'时</span></div>');
+    // 四柱行：干支与「年月日时」均加粗，禁止换行；起课时间天干不弹所主，仅着色
+    L.push('<div class="ke-pillars"><span class="ke-strong">'+wxSpan(p['年'],false)+'年 '+wxSpan(p['月'],false)+'月 '+wxSpan(p['日'],false)+'日 '+wxSpan(p['时'],false)+'时</span></div>');
     // 空亡行：旬空支、四大空亡五行、月将、课内旺行标红，禁止换行
     L.push('<div class="ke-kong-row">空亡:'+(r['旬空'].length?'<span class="kong">'+esc(r['旬空'].join('、'))+'</span>':'无')+
       ' / 四大空亡:'+(bigShort!=='无'?'<span class="kong">'+esc(bigShort)+'</span>':'无')+
@@ -493,21 +527,21 @@
     L.push('<div class="ke-spacer"></div>');
     ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
       const vals=r['神煞分位'][wei]||[];
-      L.push('<div>'+col(wei+'：'+(vals.join('、')||'无'))+'</div>');
+      L.push('<div>'+col(wei+'：'+vals.join('、'))+'</div>'); // 无神煞则留空，不写「无」
     });
     L.push('<div class="ke-spacer"></div>');
-    // 五动/三动：动名可点击弹歌诀与所主
-    const dongLine=(label,arr,withCond)=>{
+    // 五动/三动：只显示动名（不带括号说明），动名可点击弹歌诀与所主
+    const dongLine=(label,arr)=>{
       const items=arr.length?arr.map(x=>{
         const name=x.split('(')[0], cond=x.match(/\(([^)]+)\)/);
-        return '<span class="dong-link" data-dong="'+col(name)+'"'+(cond?' data-dong-cond="'+col(cond[1])+'"':'')+'>'+col(name)+'</span>'+(withCond&&cond?'('+col(cond[1])+')':'');
+        return '<span class="dong-link" data-dong="'+col(name)+'"'+(cond?' data-dong-cond="'+col(cond[1])+'"':'')+'>'+col(name)+'</span>';
       }).join('、'):'无';
       return '<div>'+col(label)+'：'+items+'</div>';
     };
-    L.push(dongLine('五动',r['动象']['五动'],true));
+    L.push(dongLine('五动',r['动象']['五动']));
     const wdg=r['动象']['五动天干']||[];
-    if(wdg.length) L.push(dongLine('五动·天干',wdg,true));
-    L.push(dongLine('三动',r['动象']['三动'],true));
+    if(wdg.length) L.push(dongLine('五动·天干',wdg));
+    L.push(dongLine('三动',r['动象']['三动']));
     return L.join('');
   }
 
@@ -670,6 +704,7 @@
   }
   let editTargetId=null, deleteTargetId=null;
   function showArchiveDetail(r){
+    resultReturnPage='archive'; // 由档案页进入
     showPage('result');
     currentRecordId=r.id;
     // 同步运行状态，便于更换地分/换将后即时重排
@@ -726,10 +761,16 @@
       if(!onResultPage()) return;
       sx=e.touches[0].clientX; sy=e.touches[0].clientY; active=true;
     },{passive:true});
+    pg.addEventListener('touchmove',e=>{
+      if(!active) return;
+      const dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
+      // 横向为主时阻止 WebView 默认的「滑动返回历史」手势，避免滑到旧页面
+      if(Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)*1.4 && e.cancelable) e.preventDefault();
+    },{passive:false});
     pg.addEventListener('touchend',e=>{
       if(!active) return; active=false;
       const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
-      if(Math.abs(dx)>80 && Math.abs(dx)>Math.abs(dy)*1.4) showPage('tool');
+      if(Math.abs(dx)>80 && Math.abs(dx)>Math.abs(dy)*1.4) showPage(resultReturnPage);
     },{passive:true});
     pg.addEventListener('touchcancel',()=>{ active=false; });
   })();
