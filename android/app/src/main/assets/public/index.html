@@ -11,7 +11,7 @@
 <div id="app">
 
   <!-- 顶部标题栏 -->
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="brand">
       <span class="tab-active">金口诀</span>
     </div>
@@ -65,8 +65,15 @@
   <!-- 排盘结果页 -->
   <main id="page-result" class="page hidden">
     <div class="result-head">
-      <button class="back-btn" id="resultBack">‹ 返回</button>
-      <button class="save-btn" id="saveBtn">保存课式</button>
+      <div class="rh-left">
+        <button class="back-ico" id="resultBack" aria-label="返回">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="rh-title">金口诀</span>
+      </div>
+      <button class="shot-ico" id="shotBtn" aria-label="截图保存">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/></svg>
+      </button>
     </div>
 
     <!-- 日期 + 占问内容 -->
@@ -81,6 +88,7 @@
       <button class="tool-chip" id="toolJiang">移神换将[<b id="toolJiangVal">节气</b>] <span class="chev">▾</span></button>
       <button class="tool-chip" id="toolQuangong">全宫</button>
       <button class="tool-chip" id="toolCopy">复制</button>
+      <button class="tool-chip" id="saveBtn">保存</button>
     </div>
 
     <!-- 记录信息 -->
@@ -111,7 +119,6 @@
   <!-- 档案页 -->
   <main id="page-archive" class="page hidden">
     <div class="archive-head">
-      <h2>档案</h2>
       <span class="archive-count" id="archiveCount"></span>
     </div>
     <div class="group-scroll archive-groups" id="archiveGroups"></div>
@@ -178,6 +185,30 @@
     </div>
     <div class="zhi-grid difeng-grid" id="difengZhiGrid"></div>
     <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
+  </div>
+
+  <!-- 编辑占问弹窗（iOS 风格） -->
+  <div class="ios-dialog hidden" id="dialogEdit">
+    <div class="ios-dlg-card">
+      <div class="ios-dlg-title">编辑</div>
+      <textarea class="ios-dlg-input" id="editQuestionInput" maxlength="3000" placeholder="请输入占问内容"></textarea>
+      <div class="ios-dlg-btns">
+        <button class="ios-dlg-btn cancel" id="editCancel">取消</button>
+        <button class="ios-dlg-btn ok" id="editConfirm">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗（iOS 风格） -->
+  <div class="ios-dialog hidden" id="dialogDelete">
+    <div class="ios-dlg-card">
+      <div class="ios-dlg-title">删除</div>
+      <div class="ios-dlg-text">确定删除该记录吗？</div>
+      <div class="ios-dlg-btns">
+        <button class="ios-dlg-btn cancel" id="deleteCancel">取消</button>
+        <button class="ios-dlg-btn ok" id="deleteConfirm">确定</button>
+      </div>
+    </div>
   </div>
 
   <!-- 分组弹窗 -->

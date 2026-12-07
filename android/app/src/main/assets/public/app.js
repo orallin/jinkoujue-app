@@ -54,6 +54,7 @@
     ['tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
     document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
     $('bottomNav').style.display = name==='result' ? 'none' : '';
+    $('topbar').style.display = name==='result' ? 'none' : '';
     if(name==='archive') renderArchive();
   }
   document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
@@ -187,10 +188,12 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete'].forEach(id=>$(id).classList.add('hidden'));
   }
   $('sheetMask').addEventListener('click',closeAll);
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+  $('dialogEdit').addEventListener('click',e=>{ if(e.target===$('dialogEdit')) closeAll(); });
+  $('dialogDelete').addEventListener('click',e=>{ if(e.target===$('dialogDelete')) closeAll(); });
 
   // ---------- 地分选择（十二支底部弹窗） ----------
   function openDifengSheet(title){
@@ -389,48 +392,51 @@
       const tags=[];
       if([...text].some(c=>kong.has(c))) tags.push('空');
       if([...text].some(c=>big.has(c))) tags.push('大空（'+bigShort+'）');
-      return tags.length?'  <span class="kong">'+tags.join(' ')+'</span>':'';
+      return tags.length?'<span class="kong">'+tags.join(' ')+'</span>':'';
     }
     function yySym(v){ return (v==='阳'||v==='+')?'+':'-'; }
-    function line(label,gz,shen,yin,wxv,wang,isYong,kongMark){
-      // 与 Python 内核一致：head 全为全角字符，补齐到 12 格，阴阳/五行/旺衰/空标记严格同列。
-      // 只有核心干支与「用」加粗，其余标签/神将/阴阳/五行/旺衰/空标记用默认字重。
-      const fs='　';
-      const lead=(gz.length===1?fs:''); // 人元/地分单字前补一格，核心字与神支、将支同列
-      let head=label+'：'+lead+'<span class="ke-strong">'+wxSpan(gz)+'</span>';
-      if(shen) head+=fs+col(shen);
-      if(isYong) head+=fs+'<span class="ke-strong">用</span>';
-      const plain=label+'：'+lead+gz+(shen?fs+shen:'')+(isYong?fs+'用':'');
-      const pad=fs.repeat(Math.max(1,12-plain.length));
-      return '<div>'+head+pad+yySym(yin)+' '+col(wxv)+' '+wang+mark(kongMark)+'</div>';
+    // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
+    // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
+    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark){
+      return '<div class="ke-line">'+
+        '<span class="c-label">'+col(label+'：')+'</span>'+
+        '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
+        '<span class="c-zhi ke-strong">'+wxSpan(zhi)+'</span>'+
+        '<span class="c-shen">'+col(shen)+'</span>'+
+        '<span class="c-yong">'+(isYong?'<span class="ke-strong">用</span>':'')+'</span>'+
+        '<span class="c-yy">'+yySym(yin)+'</span>'+
+        '<span class="c-wx">'+col(wxv)+'</span>'+
+        '<span class="c-wang">'+wang+'</span>'+
+        '<span class="c-mark">'+mark(kongMark)+'</span>'+
+        '</div>';
     }
     const yw=r['用爻']['位置'];
     const L=[];
-    // 四柱行：干支与「年月日时」均加粗
-    L.push('<div class="ke-strong">'+wxSpan(p['年'])+'年 '+wxSpan(p['月'])+'月 '+wxSpan(p['日'])+'日 '+wxSpan(p['时'])+'时</div>');
-    // 空亡行：旬空支、四大空亡五行、月将、课内旺行标红
-    L.push('<div>空亡:'+(r['旬空'].length?'<span class="kong">'+esc(r['旬空'].join('、'))+'</span>':'无')+
+    // 四柱行：干支与「年月日时」均加粗，禁止换行
+    L.push('<div class="ke-pillars"><span class="ke-strong">'+wxSpan(p['年'])+'年 '+wxSpan(p['月'])+'月 '+wxSpan(p['日'])+'日 '+wxSpan(p['时'])+'时</span></div>');
+    // 空亡行：旬空支、四大空亡五行、月将、课内旺行标红，禁止换行
+    L.push('<div class="ke-kong-row">空亡:'+(r['旬空'].length?'<span class="kong">'+esc(r['旬空'].join('、'))+'</span>':'无')+
       ' / 四大空亡:'+(bigShort!=='无'?'<span class="kong">'+esc(bigShort)+'</span>':'无')+
       ' / 月将:'+'<span class="kong">'+esc(r['月将']['支'])+'</span>'+
       ' / 课内:'+'<span class="kong">'+esc(nw)+'旺</span>'+'</div>');
-    L.push('<div></div>');
-    L.push(line('人元',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
-    // 贵神落丑（天乙贵人）显示为「贵人」
+    L.push('<div class="ke-spacer"></div>');
+    // 人元：单字，天干格空；贵神落丑（天乙贵人）显示为「贵人」
+    L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
     const guiShen = f['贵神']['支']==='丑' ? '贵人' : (f['贵神']['全名']||f['贵神']['简称']);
-    L.push(line('贵神',f['贵神']['干支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支']));
-    L.push(line('将神',f['将神']['干支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支']));
-    L.push(line('地分',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
-    L.push('<div></div>');
+    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支']));
+    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支']));
+    L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
+    L.push('<div class="ke-spacer"></div>');
     ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
       const vals=r['神煞分位'][wei]||[];
       L.push('<div>'+col(wei+'：'+(vals.join('、')||'无'))+'</div>');
     });
-    L.push('<div></div>');
+    L.push('<div class="ke-spacer"></div>');
     L.push('<div>'+col('五动：'+(r['动象']['五动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
     const wdg=r['动象']['五动天干']||[];
     if(wdg.length) L.push('<div>'+col('五动·天干：'+wdg.join('、'))+'</div>');
     L.push('<div>'+col('三动：'+(r['动象']['三动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
-    L.push('<div></div>');
+    L.push('<div class="ke-spacer"></div>');
     L.push('<div><span class="kw">── 断课参考 ──</span></div>');
     L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
     const rushi=r['入式歌']||[];
@@ -507,17 +513,85 @@
     }));
     const list=records.filter(r=>st.archiveGroup==='g_all'||r.gid===st.archiveGroup);
     $('archiveCount').textContent='共 '+list.length+' 条';
-    if(!list.length){ $('archiveList').innerHTML='<div class="empty-tip">暂无课式<br><small>排盘后点击「保存课式」即可归档</small></div>'; return; }
+    if(!list.length){ $('archiveList').innerHTML='<div class="empty-tip">暂无课式<br><small>排盘后点击「保存」即可归档</small></div>'; return; }
     $('archiveList').innerHTML=list.map(r=>
-      '<div class="archive-item" data-id="'+r.id+'">'+
-        '<div class="ai-title"><span>'+esc(r.question||'（未填写占问）')+'</span><span class="ai-tag">'+esc(r.gname)+'</span></div>'+
-        '<div class="ai-meta">'+esc(r.time)+' · 地分'+esc(r.difeng)+' · '+esc(r.boundary)+(r.yuejiang?'·'+esc(r.yuejiang):'')+'</div>'+
+      '<div class="swipe-item" data-id="'+r.id+'">'+
+        '<div class="swipe-actions">'+
+          '<button class="swipe-edit" data-act="edit" aria-label="编辑">编辑</button>'+
+          '<button class="swipe-del" data-act="del" aria-label="删除">删除</button>'+
+        '</div>'+
+        '<div class="archive-item">'+
+          '<div class="ai-title"><span class="ai-q">'+esc(r.question||'（未填写占问）')+'</span><span class="ai-tag">'+esc(r.gname)+'</span></div>'+
+          '<div class="ai-meta">'+esc(r.time)+' · 地分'+esc(r.difeng)+' · '+esc(r.boundary)+(r.yuejiang?'·'+esc(r.yuejiang):'')+'</div>'+
+        '</div>'+
       '</div>').join('');
-    $('archiveList').querySelectorAll('.archive-item').forEach(it=>it.addEventListener('click',()=>{
-      const r=records.find(x=>x.id===it.dataset.id); if(!r) return;
-      showArchiveDetail(r);
-    }));
+    bindSwipeItems();
   }
+  // 档案项左滑编辑/删除：触摸与鼠标拖拽顺滑，右滑恢复原样
+  function bindSwipeItems(){
+    $('archiveList').querySelectorAll('.swipe-item').forEach(item=>{
+      const front=item.querySelector('.archive-item');
+      let sx=0, sy=0, dx=0, dragging=false, decided=false, horizontal=false, opened=false;
+      const start=(x,y)=>{ sx=x; sy=y; dx=0; dragging=true; decided=false; horizontal=false; };
+      const move=(x,y,ev)=>{
+        if(!dragging) return;
+        const ddx=x-sx, ddy=y-sy;
+        if(!decided && (Math.abs(ddx)>8||Math.abs(ddy)>8)){
+          decided=true; horizontal=Math.abs(ddx)>Math.abs(ddy);
+        }
+        if(!horizontal) return;
+        if(ev&&ev.cancelable) ev.preventDefault();
+        const base=opened?-152:0;
+        let t=base+ddx;
+        if(t>0) t=0; if(t<-152) t=-152;
+        front.style.transition='none';
+        front.style.transform='translateX('+t+'px)';
+        dx=t;
+      };
+      const end=()=>{
+        if(!dragging) return;
+        dragging=false;
+        front.style.transition='';
+        if(horizontal){
+          const shouldOpen=dx<-64;
+          opened=shouldOpen;
+          item.classList.toggle('open',shouldOpen);
+          front.style.transform='';
+        }else if(!decided){
+          // 视为点击：若已展开则先收起，否则打开详情
+          if(opened){ opened=false; item.classList.remove('open'); front.style.transform=''; return; }
+          const r=records.find(x=>x.id===item.dataset.id); if(r) showArchiveDetail(r);
+        }else{ front.style.transform=''; }
+      };
+      front.addEventListener('touchstart',e=>start(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+      front.addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+      front.addEventListener('touchend',end);
+      front.addEventListener('touchcancel',end);
+      // 鼠标拖拽（方便桌面预览）
+      front.addEventListener('mousedown',e=>{ start(e.clientX,e.clientY); });
+      window.addEventListener('mousemove',e=>{ if(dragging) move(e.clientX,e.clientY); });
+      window.addEventListener('mouseup',end);
+      // 编辑/删除按钮
+      item.querySelectorAll('.swipe-actions button').forEach(b=>b.addEventListener('click',e=>{
+        e.stopPropagation();
+        const r=records.find(x=>x.id===item.dataset.id); if(!r) return;
+        opened=false; item.classList.remove('open'); front.style.transform='';
+        if(b.dataset.act==='edit') openEditDialog(r);
+        else openDeleteDialog(r);
+      }));
+    });
+  }
+  function openEditDialog(r){
+    editTargetId=r.id;
+    $('editQuestionInput').value=r.question||'';
+    closeAll(); $('dialogEdit').classList.remove('hidden');
+    setTimeout(()=>$('editQuestionInput').focus(),50);
+  }
+  function openDeleteDialog(r){
+    deleteTargetId=r.id;
+    closeAll(); $('dialogDelete').classList.remove('hidden');
+  }
+  let editTargetId=null, deleteTargetId=null;
   function showArchiveDetail(r){
     showPage('result');
     currentRecordId=r.id;
@@ -532,8 +606,7 @@
     const dateStr=m?(m[1]+'年'+m[2]+'月'+m[3]+'日 '+m[4]+':'+m[5]+':00'):(st.time||'');
     $('resultInfo').innerHTML=
       '<div class="info-date">日期：'+esc(dateStr)+'</div>'+
-      '<div class="info-q">占问：'+esc(st.question||'（未填写占问）')+'</div>'+
-      '<div style="text-align:right;margin-top:6px"><button class="archive-del" id="detailDel">删除</button></div>';
+      '<div class="info-q">占问：'+esc(st.question||'（未填写占问）')+'</div>';
     updateResultTools();
     const rr=J.build(r.opts);
     lastResult={opts:r.opts, result:rr};
@@ -546,12 +619,41 @@
     $('recordCard').classList.remove('open');
     $('recordBody').classList.add('hidden');
     $('recordArrow').textContent='▾';
-    $('detailDel').addEventListener('click',()=>{
-      if(!confirm('删除这条课式？')) return;
-      records=records.filter(x=>x.id!==r.id); save(K_RECORDS,records);
-      lastResult=null; currentRecordId=null; showPage('archive'); toast('已删除');
-    });
   }
+
+  // ---------- 编辑/删除弹窗按钮 ----------
+  $('editCancel').addEventListener('click',closeAll);
+  $('editConfirm').addEventListener('click',()=>{
+    const r=records.find(x=>x.id===editTargetId);
+    if(r){ r.question=$('editQuestionInput').value.trim(); save(K_RECORDS,records); toast('已修改占问'); }
+    closeAll(); renderArchive();
+  });
+  $('deleteCancel').addEventListener('click',closeAll);
+  $('deleteConfirm').addEventListener('click',()=>{
+    if(deleteTargetId){
+      records=records.filter(x=>x.id!==deleteTargetId); save(K_RECORDS,records);
+      if(currentRecordId===deleteTargetId){ lastResult=null; currentRecordId=null; }
+      toast('已删除');
+    }
+    closeAll(); renderArchive();
+  });
+
+  // ---------- 课式页：截图按钮占位 + 左右滑动返回起课页 ----------
+  $('shotBtn').addEventListener('click',()=>toast('截图保存功能待规划'));
+  (function bindBackSwipe(){
+    const pg=$('page-result');
+    let sx=0, sy=0, active=false;
+    pg.addEventListener('touchstart',e=>{
+      if(!onResultPage()) return;
+      sx=e.touches[0].clientX; sy=e.touches[0].clientY; active=true;
+    },{passive:true});
+    pg.addEventListener('touchend',e=>{
+      if(!active) return; active=false;
+      const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+      if(Math.abs(dx)>80 && Math.abs(dx)>Math.abs(dy)*1.4) showPage('tool');
+    },{passive:true});
+    pg.addEventListener('touchcancel',()=>{ active=false; });
+  })();
 
   // ---------- 初始化 ----------
   renderGroups(); setNow();
