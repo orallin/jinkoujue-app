@@ -840,6 +840,15 @@
     pg.addEventListener('touchcancel',()=>{ active=false; });
   })();
 
+  // ---------- 原生返回键/系统侧滑统一入口 ----------
+  // 供 Android MainActivity.onBackPressed 通过 evaluateJavascript 调用。
+  // 返回 true 表示网页已处理（不退出）；false 表示可退出。
+  window.__appBack = function(){
+    if(onResultPage()){ showPage(resultReturnPage); return true; }
+    if(!$('page-tool').classList.contains('hidden')) return false; // 起课页：交给原生退出
+    showPage('tool'); return true; // 档案页：回起课页，不退出
+  };
+
   // ---------- 初始化 ----------
   renderGroups(); setNow();
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
