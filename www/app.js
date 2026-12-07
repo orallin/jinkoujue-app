@@ -1,0 +1,559 @@
+(function(){
+  'use strict';
+  const J = window.JKJ;
+  const $ = id => document.getElementById(id);
+  const ZHI = '子丑寅卯辰巳午未申酉戌亥'.split('');
+  const WX = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+
+  // ---------- 本地存储 ----------
+  const K_GROUPS='jkj_groups_v1', K_RECORDS='jkj_records_v1';
+  function load(key, def){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):def; }catch(e){ return def; } }
+  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){ toast('存储失败'); } }
+
+  let groups = load(K_GROUPS, null);
+  if(!Array.isArray(groups) || !groups.length){ groups=[{id:'g_all',name:'全部'}]; save(K_GROUPS, groups); }
+  let records = load(K_RECORDS, []);
+  if(!Array.isArray(records)) records=[];
+  // 记录信息（反馈内容 / 断课内容）：按「时间|占问」为键，换地分不丢
+  const K_NOTES='jkj_notes_v1';
+  let notes = load(K_NOTES, {});
+  if(!notes || typeof notes!=='object') notes={};
+
+  // ---------- 运行状态 ----------
+  const st = {
+    groupId: 'g_all',
+    question: '',
+    time: '',            // 'YYYY-MM-DD HH:mm'
+    difeng: '子',
+    boundary: 'jie', // jie=节气 zhongqi=中气
+    yuejiang: '',        // 手动月将支（空=自动）
+    daynight: 'maoyou',  // maoyou/chenxu/day/night
+    benming: '',
+    gender: '',
+    archiveGroup: 'g_all'
+  };
+  let currentRecordId = null; // 从档案打开时对应的记录 id
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function nowStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),1800); }
+
+  // ---------- 记录信息存取 ----------
+  function noteKey(){ return (st.time||'')+'|'+(st.question||''); }
+  function getNotes(){ return notes[noteKey()] || {feedback:'',duanke:''}; }
+  function setNotes(n){ notes[noteKey()]=n; save(K_NOTES,notes); }
+  function noteSummary(n){
+    const s=(n.feedback||n.duanke||'').replace(/\s+/g,' ');
+    return s ? (s.length>24?s.slice(0,24)+'…':s) : '（空）';
+  }
+  function onResultPage(){ return !$('page-result').classList.contains('hidden'); }
+  function rerenderIfResult(){ if(onResultPage()) rerenderResult(); }
+
+  // ---------- 页面导航 ----------
+  function showPage(name){
+    ['tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
+    document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
+    $('bottomNav').style.display = name==='result' ? 'none' : '';
+    if(name==='archive') renderArchive();
+  }
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+
+  // ---------- 分组 ----------
+  function renderGroups(){
+    $('groupScroll').innerHTML = groups.map(g=>
+      '<button class="group-chip'+(g.id===st.groupId?' on':'')+'" data-gid="'+g.id+'">'+esc(g.name)+'</button>'
+    ).join('');
+    $('groupScroll').querySelectorAll('.group-chip').forEach(b=>b.addEventListener('click',()=>{
+      st.groupId=b.dataset.gid; renderGroups();
+    }));
+  }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  $('groupAdd').addEventListener('click',()=>{
+    $('groupInput').value=''; openDialog('dialogGroup'); $('groupInput').focus();
+  });
+  $('groupConfirm').addEventListener('click',()=>{
+    const name=$('groupInput').value.trim();
+    if(!name){ toast('请输入分组名称'); return; }
+    if(name.length>4){ toast('最多4个字'); return; }
+    if(groups.some(g=>g.name===name)){ toast('分组已存在'); return; }
+    const g={id:'g_'+Date.now(),name:name};
+    groups.push(g); save(K_GROUPS,groups);
+    st.groupId=g.id; renderGroups(); closeAll(); toast('已添加分组：'+name);
+  });
+
+  // ---------- 占问栏 ----------
+  $('question').addEventListener('input',e=>{
+    st.question=e.target.value; $('qCount').textContent=st.question.length;
+  });
+  $('questionClear').addEventListener('click',()=>{
+    st.question=''; $('question').value=''; $('qCount').textContent='0';
+  });
+
+  // ---------- 时间 ----------
+  function setNow(){ st.time=nowStr(); $('timeText').textContent=st.time; }
+  $('timeRefresh').addEventListener('click',e=>{ e.stopPropagation(); setNow(); toast('已刷新为当前时间'); });
+  $('timeField').addEventListener('click',()=>openTimeSheet());
+
+  let wheelSel={year:0,month:0,day:0,hour:0,minute:0};
+  function openTimeSheet(){
+    // 每次打开默认公历视图
+    $('sheetTime').classList.remove('lunar-mode');
+    $('calendarNote').textContent='';
+    document.querySelectorAll('#sheetTime .tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.cal==='gregorian'));
+    // 默认定位到 st.time（即打开页面后的当前时间）
+    syncWheelFromTime();
+    $('timeInput').value='';
+    // 先显示弹窗再构建滚轮：隐藏元素上设置 scrollTop 不生效，会导致打开后滚轮停在顶部（被遮住）。
+    openSheet('sheetTime');
+    const raf = window.requestAnimationFrame || (fn=>setTimeout(fn,0));
+    raf(()=>buildWheels());
+  }
+  function buildWheels(){
+    const y=wheelSel.year;
+    const ranges={
+      year:[y-2,y-1,y,y+1,y+2],
+      month:[1,2,3,4,5,6,7,8,9,10,11,12],
+      day:Array.from({length:31},(_,i)=>i+1),
+      hour:Array.from({length:24},(_,i)=>i),
+      minute:Array.from({length:60},(_,i)=>i)
+    };
+    Object.keys(ranges).forEach(unit=>{
+      const wrap=$('wheelRow').querySelector('[data-unit="'+unit+'"] .wheel-items');
+      const sel=wheelSel[unit];
+      const vals=ranges[unit];
+      let html='<div class="wheel-pad"></div>';
+      vals.forEach(v=>{
+        const near=Math.abs(v-sel)<=1?' near':'';
+        const on=v===sel?' on sel':'';
+        html+='<div class="wheel-item'+near+on+'" data-v="'+v+'">'+pad(v)+'</div>';
+      });
+      html+='<div class="wheel-pad"></div>';
+      wrap.innerHTML=html;
+      // 滚动到选中项
+      const idx=vals.indexOf(sel);
+      if(idx>=0) wrap.scrollTop=idx*44;
+      wrap.querySelectorAll('.wheel-item').forEach(it=>it.addEventListener('click',()=>{
+        wheelSel[unit]=+it.dataset.v; buildWheels();
+      }));
+    });
+  }
+  function syncWheelFromTime(){
+    const m=st.time.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+    const now=new Date();
+    const cur=m?{year:+m[1],month:+m[2],day:+m[3],hour:+m[4],minute:+m[5]}:
+      {year:now.getFullYear(),month:now.getMonth()+1,day:now.getDate(),hour:now.getHours(),minute:now.getMinutes()};
+    wheelSel={...cur};
+  }
+  $('timeToday').addEventListener('click',()=>{ setNow(); syncWheelFromTime(); buildWheels(); toast('已设为今日'); });
+  $('timeConfirm').addEventListener('click',()=>{
+    const w=wheelSel;
+    const ds=new Date(w.year,w.month-1,w.day);
+    const dim=new Date(w.year,w.month,0).getDate();
+    if(w.day>dim){ toast(w.month+'月只有'+dim+'天'); return; }
+    st.time=w.year+'-'+pad(w.month)+'-'+pad(w.day)+' '+pad(w.hour)+':'+pad(w.minute);
+    $('timeText').textContent=st.time; closeAll();
+  });
+  $('timeQuery').addEventListener('click',()=>{
+    const s=$('timeInput').value.replace(/\D/g,'');
+    if(s.length<10){ toast('请输入年月日时分，如 199003270255'); return; }
+    const y=+s.slice(0,4), mo=+s.slice(4,6), d=+s.slice(6,8), h=+s.slice(8,10), mi=+(s.slice(10,12)||0);
+    if(mo<1||mo>12||d<1||d>31||h>23||mi>59){ toast('日期时间不合法'); return; }
+    wheelSel={year:y,month:mo,day:d,hour:h,minute:mi}; buildWheels();
+  });
+  document.querySelectorAll('#sheetTime .tabs .tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('#sheetTime .tabs .tab').forEach(x=>x.classList.toggle('on',x===t));
+    const lunar=t.dataset.cal!=='gregorian';
+    // 农历/干支：只显示一条居中提示，隐藏输入行、滚轮与顶部操作
+    $('sheetTime').classList.toggle('lunar-mode', lunar);
+    $('calendarNote').textContent = lunar ? '农历与干支输入待规划，当前仅支持公历' : '';
+  }));
+
+  // ---------- 数字地分 ----------
+  $('numDifengBtn').addEventListener('click',()=>{ $('numberInput').value=''; openDialog('dialogNumber'); });
+  $('numberPaste').addEventListener('click',()=>{ $('numberInput').value=String(Math.floor(Math.random()*1000)); });
+  $('numberConfirm').addEventListener('click',()=>{
+    const s=$('numberInput').value.trim();
+    if(!/^\d+$/.test(s)){ toast('请输入数字'); return; }
+    const n=parseInt(s,10);
+    const r=n%12;              // 子=1 … 戌=11 亥=0
+    const idx=r===0?11:r-1;
+    st.difeng=ZHI[idx]; $('difengVal').textContent=st.difeng;
+    closeAll(); toast('数字 '+n+' → 地分 '+st.difeng);
+  });
+
+  // ---------- 弹窗通用 ----------
+  function openSheet(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
+  function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
+  function closeAll(){
+    $('sheetMask').classList.add('hidden');
+    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup'].forEach(id=>$(id).classList.add('hidden'));
+  }
+  $('sheetMask').addEventListener('click',closeAll);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+
+  // ---------- 地分选择（十二支底部弹窗） ----------
+  function openDifengSheet(title){
+    $('difengSheetTitle').textContent = title || '更换地分';
+    $('difengCurrent').textContent = st.difeng;
+    buildDifengGrid();
+    openSheet('sheetDifeng');
+  }
+  function buildDifengGrid(){
+    $('difengZhiGrid').innerHTML = ZHI.map(z=>
+      '<button data-z="'+z+'" class="wx-'+WX[z]+(z===st.difeng?' on':'')+'">'+z+'</button>'
+    ).join('');
+    $('difengZhiGrid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      st.difeng = b.dataset.z;
+      $('difengVal').textContent = st.difeng;
+      $('difengCurrent').textContent = st.difeng;
+      buildDifengGrid();
+      rerenderIfResult();
+    }));
+  }
+  $('difengField').addEventListener('click',()=>openDifengSheet('地分选择'));
+
+  // ---------- 换将 ----------
+  function buildJiangGrid(){
+    $('jiangZhiGrid').innerHTML=ZHI.map(z=>
+      '<button data-z="'+z+'" class="wx-'+WX[z]+(z===st.yuejiang?' on':'')+'">'+z+'</button>').join('');
+    $('jiangZhiGrid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      st.yuejiang = (st.yuejiang===b.dataset.z?'':b.dataset.z);
+      $('jiangCurrent').textContent = boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+      buildJiangGrid();
+      rerenderIfResult();
+    }));
+    document.querySelectorAll('#sheetJiang [data-boundary]').forEach(b=>b.addEventListener('click',()=>{
+      st.boundary=b.dataset.boundary;
+      document.querySelectorAll('#sheetJiang [data-boundary]').forEach(x=>x.classList.toggle('on',x===b));
+      $('jiangCurrent').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+      rerenderIfResult();
+    }));
+  }
+  function boundaryText(){ return st.boundary==='jie'?'节气':'中气'; }
+  $('jiangField').addEventListener('click',()=>{
+    document.querySelectorAll('#sheetJiang [data-boundary]').forEach(b=>b.classList.toggle('on',b.dataset.boundary===st.boundary));
+    $('jiangCurrent').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+    buildJiangGrid(); openSheet('sheetJiang');
+  });
+  // 换将弹窗里选了支后同步回主栏换将选择显示
+  function syncJiangLabel(){
+    $('jiangVal').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+  }
+  $('sheetJiang').addEventListener('click',e=>{ if(e.target.closest('[data-close]')) syncJiangLabel(); });
+
+  // ---------- 昼夜 ----------
+  const DN_LABEL={maoyou:'卯酉',chenxu:'辰戌',day:'日贵',night:'夜贵'};
+  $('daynightField').addEventListener('click',()=>{
+    $('daynightCurrent').textContent=DN_LABEL[st.daynight];
+    document.querySelectorAll('#daynightChoices [data-dn]').forEach(b=>b.classList.toggle('on',b.dataset.dn===st.daynight));
+    openSheet('sheetDaynight');
+  });
+  document.querySelectorAll('#daynightChoices [data-dn]').forEach(b=>b.addEventListener('click',()=>{
+    st.daynight=b.dataset.dn;
+    document.querySelectorAll('#daynightChoices [data-dn]').forEach(x=>x.classList.toggle('on',x===b));
+    $('daynightCurrent').textContent=DN_LABEL[st.daynight];
+    $('daynightVal').textContent=DN_LABEL[st.daynight];
+  }));
+
+  // ---------- 本命 ----------
+  function buildBenmingGrid(){
+    $('benmingZhiGrid').innerHTML='<button data-z="" class="'+(st.benming?'':'on')+'">空</button>'+
+      ZHI.map(z=>'<button data-z="'+z+'" class="wx-'+WX[z]+(z===st.benming?' on':'')+'">'+z+'</button>').join('');
+    $('benmingZhiGrid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      st.benming=b.dataset.z;
+      $('benmingCurrent').textContent=st.benming||'空';
+      $('benmingVal').textContent=st.benming||'空';
+      buildBenmingGrid();
+    }));
+  }
+  $('benmingBtn').addEventListener('click',()=>{
+    $('benmingCurrent').textContent=st.benming||'空'; buildBenmingGrid(); openSheet('sheetBenming');
+  });
+
+  // ---------- 性别 ----------
+  $('genderBtn').addEventListener('click',()=>{
+    $('genderCurrent').textContent=st.gender||'空';
+    document.querySelectorAll('#genderChoices [data-gender]').forEach(b=>b.classList.toggle('on',(b.dataset.gender||'')===(st.gender||'')));
+    openSheet('sheetGender');
+  });
+  document.querySelectorAll('#genderChoices [data-gender]').forEach(b=>b.addEventListener('click',()=>{
+    st.gender=b.dataset.gender;
+    document.querySelectorAll('#genderChoices [data-gender]').forEach(x=>x.classList.toggle('on',x===b));
+    $('genderCurrent').textContent=st.gender||'空';
+    $('genderVal').textContent=st.gender||'空';
+  }));
+
+  // ---------- 重置 ----------
+  $('resetBtn').addEventListener('click',()=>{
+    st.question=''; st.difeng='子'; st.boundary='jie'; st.yuejiang='';
+    st.daynight='maoyou'; st.benming=''; st.gender='';
+    $('question').value=''; $('qCount').textContent='0';
+    $('difengVal').textContent='子'; $('jiangVal').textContent='中气';
+    $('daynightVal').textContent='卯酉'; $('benmingVal').textContent='空'; $('genderVal').textContent='空';
+    setNow(); toast('已重置');
+  });
+
+  // ---------- 排盘 ----------
+  function daytimeParam(){
+    if(st.daynight==='day') return 'day';
+    if(st.daynight==='night') return 'night';
+    // 卯酉/辰戌：按起课时间自动判定，交界线分别为卯/辰起昼
+    const m=st.time.match(/(\d{2}):(\d{2})/);
+    const h=m?+m[1]:0;
+    const start=st.daynight==='chenxu'?4:3, end=st.daynight==='chenxu'?9:8;
+    // 用内核按四柱时支判断（这里先用小时近似），最终仍交给内核 auto
+    return 'auto';
+  }
+  let lastResult=null;
+
+  function buildOpts(){
+    return {
+      time:st.time, difeng:st.difeng, boundary:st.boundary,
+      daytime:daytimeParam(), jiangGan:'yuejiang', convention:'classic',
+      question:st.question||'（未提供）', yuejiang:st.yuejiang
+    };
+  }
+  function renderResultInfo(){
+    const m=(st.time||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+    const dateStr = m ? (m[1]+'年'+m[2]+'月'+m[3]+'日 '+m[4]+':'+m[5]+':00') : (st.time||'');
+    $('resultInfo').innerHTML=
+      '<div class="info-date">日期：'+esc(dateStr)+'</div>'+
+      '<div class="info-q">占问：'+esc(st.question||'（未填写占问）')+'</div>';
+  }
+  function updateResultTools(){
+    $('toolDifengVal').textContent=st.difeng;
+    $('toolJiangVal').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+  }
+  function rerenderResult(){
+    if(!lastResult) return;
+    try{
+      const opts=buildOpts();
+      const r=J.build(opts);
+      lastResult={opts:opts, result:r};
+      renderResultInfo(); updateResultTools();
+      $('resultKe').innerHTML=renderKe(r);
+    }catch(e){ toast('重排失败：'+e.message); }
+  }
+  function doPai(){
+    if(!st.time){ toast('请选择起课时间'); return; }
+    try{
+      const opts=buildOpts();
+      const r=J.build(opts);
+      lastResult={opts:opts, result:r};
+      currentRecordId=null;
+      renderResultInfo(); updateResultTools(); renderRecordInfo();
+      $('resultKe').innerHTML=renderKe(r);
+      showPage('result');
+    }catch(e){ toast('排盘失败：'+e.message); }
+  }
+  $('paiBtn').addEventListener('click',doPai);
+  $('resultBack').addEventListener('click',()=>showPage('tool'));
+
+  // 课式页工具按钮
+  $('toolDifeng').addEventListener('click',()=>openDifengSheet('更换地分'));
+  $('toolJiang').addEventListener('click',()=>{
+    document.querySelectorAll('#sheetJiang [data-boundary]').forEach(b=>b.classList.toggle('on',b.dataset.boundary===st.boundary));
+    $('jiangCurrent').textContent=boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
+    buildJiangGrid(); openSheet('sheetJiang');
+  });
+  $('toolCopy').addEventListener('click',()=>{
+    const text = lastResult ? J.fmtText(lastResult.result) : $('resultKe').innerText;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(()=>toast('课式已复制')).catch(()=>toast('复制失败'));
+    }else{
+      const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
+      ta.select(); try{document.execCommand('copy'); toast('课式已复制');}catch(e){toast('复制失败');}
+      document.body.removeChild(ta);
+    }
+  });
+  $('toolQuangong').addEventListener('click',()=>toast('全宫功能待规划'));
+
+  // ---------- 课式渲染（干支五行着色，断课参考纯文本） ----------
+  function wxSpan(text){
+    let out='';
+    for(const ch of text){
+      const w=J.GAN_WX[ch]||J.ZHI_WX[ch];
+      out+= w?'<span class="wx-'+w+'">'+ch+'</span>':esc(ch);
+    }
+    return out;
+  }
+  function col(text){ return esc(text); }
+  function renderKe(r){
+    const p=r['四柱'], f=r['四位'], w=r['旺衰'];
+    const yy={'阳':'+','阴':'-'};
+    const kong=new Set(r['旬空']||[]), big=new Set(r['四大空亡']||[]);
+    const nw=w['人元']['课内旺行'];
+    const bigShort=({ '庚辛申酉':'金','壬癸亥子':'水' })[r['四大空亡'].join('')] || (r['四大空亡'].join('、')||'无');
+    function mark(text){
+      const tags=[];
+      if([...text].some(c=>kong.has(c))) tags.push('空');
+      if([...text].some(c=>big.has(c))) tags.push('大空（'+bigShort+'）');
+      return tags.length?'  <span class="kong">'+tags.join(' ')+'</span>':'';
+    }
+    function yySym(v){ return (v==='阳'||v==='+')?'+':'-'; }
+    function line(label,gz,shen,yin,wxv,wang,isYong,kongMark){
+      // 与 Python 内核一致：head 全为全角字符，补齐到 12 格，阴阳/五行/旺衰/空标记严格同列。
+      // 只有核心干支与「用」加粗，其余标签/神将/阴阳/五行/旺衰/空标记用默认字重。
+      const fs='　';
+      const lead=(gz.length===1?fs:''); // 人元/地分单字前补一格，核心字与神支、将支同列
+      let head=label+'：'+lead+'<span class="ke-strong">'+wxSpan(gz)+'</span>';
+      if(shen) head+=fs+col(shen);
+      if(isYong) head+=fs+'<span class="ke-strong">用</span>';
+      const plain=label+'：'+lead+gz+(shen?fs+shen:'')+(isYong?fs+'用':'');
+      const pad=fs.repeat(Math.max(1,12-plain.length));
+      return '<div>'+head+pad+yySym(yin)+' '+col(wxv)+' '+wang+mark(kongMark)+'</div>';
+    }
+    const yw=r['用爻']['位置'];
+    const L=[];
+    // 四柱行：干支与「年月日时」均加粗
+    L.push('<div class="ke-strong">'+wxSpan(p['年'])+'年 '+wxSpan(p['月'])+'月 '+wxSpan(p['日'])+'日 '+wxSpan(p['时'])+'时</div>');
+    // 空亡行：旬空支、四大空亡五行、月将、课内旺行标红
+    L.push('<div>空亡:'+(r['旬空'].length?'<span class="kong">'+esc(r['旬空'].join('、'))+'</span>':'无')+
+      ' / 四大空亡:'+(bigShort!=='无'?'<span class="kong">'+esc(bigShort)+'</span>':'无')+
+      ' / 月将:'+'<span class="kong">'+esc(r['月将']['支'])+'</span>'+
+      ' / 课内:'+'<span class="kong">'+esc(nw)+'旺</span>'+'</div>');
+    L.push('<div></div>');
+    L.push(line('人元',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
+    // 贵神落丑（天乙贵人）显示为「贵人」
+    const guiShen = f['贵神']['支']==='丑' ? '贵人' : (f['贵神']['全名']||f['贵神']['简称']);
+    L.push(line('贵神',f['贵神']['干支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支']));
+    L.push(line('将神',f['将神']['干支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支']));
+    L.push(line('地分',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
+    L.push('<div></div>');
+    ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
+      const vals=r['神煞分位'][wei]||[];
+      L.push('<div>'+col(wei+'：'+(vals.join('、')||'无'))+'</div>');
+    });
+    L.push('<div></div>');
+    L.push('<div>'+col('五动：'+(r['动象']['五动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
+    const wdg=r['动象']['五动天干']||[];
+    if(wdg.length) L.push('<div>'+col('五动·天干：'+wdg.join('、'))+'</div>');
+    L.push('<div>'+col('三动：'+(r['动象']['三动'].map(x=>x.split('(')[0]).join('、')||'无'))+'</div>');
+    L.push('<div></div>');
+    L.push('<div><span class="kw">── 断课参考 ──</span></div>');
+    L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
+    const rushi=r['入式歌']||[];
+    const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
+    if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
+    if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
+    L.push('<div>'+col('格局：')+'</div>');
+    if(r['格局'].length) r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
+    else L.push('<div>'+col('· 无典型格局')+'</div>');
+    const jg=r['五行聚管'];
+    if(jg) L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
+    else L.push('<div>'+col('五行聚管：古诀未载，按聚行之势与余行生克参断')+'</div>');
+    let gejue='';
+    if(yw==='将神') gejue=J.JIANG_GEJUE[f['将神']['支']]||'';
+    else if(yw==='贵神') gejue=J.GUI_GEJUE[f['贵神']['简称']]||'';
+    if(gejue){ L.push('<div>'+col('用爻歌诀：')+'</div>'); gejue.split('\n').forEach(x=>L.push('<div>'+col(x)+'</div>')); }
+    // 人元行核心字着色：单独处理（上面 line 用了 col 纯文本，这里再补一次着色版本）
+    return L.join('');
+  }
+
+  // ---------- 记录信息 ----------
+  function renderRecordInfo(){
+    const n=getNotes();
+    $('recordSummary').textContent=noteSummary(n);
+    $('recordFeedback').value=n.feedback||'';
+    $('recordDuanke').value=n.duanke||'';
+  }
+  function saveRecordNotes(){
+    const n={feedback:$('recordFeedback').value, duanke:$('recordDuanke').value};
+    setNotes(n);
+    if(currentRecordId){
+      const rec=records.find(x=>x.id===currentRecordId);
+      if(rec){ rec.feedback=n.feedback; rec.duanke=n.duanke; save(K_RECORDS,records); }
+    }
+    $('recordSummary').textContent=noteSummary(n);
+  }
+  $('recordHead').addEventListener('click',()=>{
+    const card=$('recordCard');
+    const open=card.classList.toggle('open');
+    $('recordBody').classList.toggle('hidden',!open);
+    $('recordArrow').textContent=open?'▴':'▾';
+  });
+  $('recordSave').addEventListener('click',()=>{ saveRecordNotes(); toast('记录已保存'); });
+  ['recordFeedback','recordDuanke'].forEach(id=>$(id).addEventListener('change',saveRecordNotes));
+
+  // ---------- 保存课式 ----------
+  function saveRecord(){
+    if(!lastResult){ toast('请先排盘'); return; }
+    const g=groups.find(x=>x.id===st.groupId)||groups[0];
+    const n=getNotes();
+    const rec={
+      id:'r_'+Date.now(), gid:g.id, gname:g.name,
+      question:st.question, time:st.time, difeng:st.difeng,
+      boundary:boundaryText(), yuejiang:st.yuejiang, daynight:DN_LABEL[st.daynight],
+      benming:st.benming, gender:st.gender,
+      opts:lastResult.opts,
+      keText:J.fmtText(lastResult.result),
+      feedback:n.feedback||'', duanke:n.duanke||'',
+      created:Date.now()
+    };
+    records.unshift(rec); save(K_RECORDS,records);
+    currentRecordId=rec.id;
+    toast('已保存到分组「'+g.name+'」');
+  }
+  $('saveBtn').addEventListener('click',saveRecord);
+  $('saveToGroupBtn').addEventListener('click',saveRecord);
+
+  // ---------- 档案页 ----------
+  function renderArchive(){
+    $('archiveGroups').innerHTML='<button class="group-chip'+(st.archiveGroup==='g_all'?' on':'')+'" data-ag="g_all">全部</button>'+
+      groups.filter(g=>g.id!=='g_all').map(g=>'<button class="group-chip'+(st.archiveGroup===g.id?' on':'')+'" data-ag="'+g.id+'">'+esc(g.name)+'</button>').join('');
+    $('archiveGroups').querySelectorAll('.group-chip').forEach(b=>b.addEventListener('click',()=>{
+      st.archiveGroup=b.dataset.ag; renderArchive();
+    }));
+    const list=records.filter(r=>st.archiveGroup==='g_all'||r.gid===st.archiveGroup);
+    $('archiveCount').textContent='共 '+list.length+' 条';
+    if(!list.length){ $('archiveList').innerHTML='<div class="empty-tip">暂无课式<br><small>排盘后点击「保存课式」即可归档</small></div>'; return; }
+    $('archiveList').innerHTML=list.map(r=>
+      '<div class="archive-item" data-id="'+r.id+'">'+
+        '<div class="ai-title"><span>'+esc(r.question||'（未填写占问）')+'</span><span class="ai-tag">'+esc(r.gname)+'</span></div>'+
+        '<div class="ai-meta">'+esc(r.time)+' · 地分'+esc(r.difeng)+' · '+esc(r.boundary)+(r.yuejiang?'·'+esc(r.yuejiang):'')+'</div>'+
+      '</div>').join('');
+    $('archiveList').querySelectorAll('.archive-item').forEach(it=>it.addEventListener('click',()=>{
+      const r=records.find(x=>x.id===it.dataset.id); if(!r) return;
+      showArchiveDetail(r);
+    }));
+  }
+  function showArchiveDetail(r){
+    showPage('result');
+    currentRecordId=r.id;
+    // 同步运行状态，便于更换地分/换将后即时重排
+    st.time=r.time||''; st.question=r.question||'';
+    st.difeng=r.difeng||'子';
+    st.boundary=(r.boundary==='节气')?'jie':'zhongqi';
+    st.yuejiang=r.yuejiang||'';
+    st.daynight = r.daynight==='日贵'?'day' : r.daynight==='夜贵'?'night' : (r.daynight==='辰戌'?'chenxu':'maoyou');
+    st.benming=r.benming||''; st.gender=r.gender||'';
+    const m=(st.time||'').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+    const dateStr=m?(m[1]+'年'+m[2]+'月'+m[3]+'日 '+m[4]+':'+m[5]+':00'):(st.time||'');
+    $('resultInfo').innerHTML=
+      '<div class="info-date">日期：'+esc(dateStr)+'</div>'+
+      '<div class="info-q">占问：'+esc(st.question||'（未填写占问）')+'</div>'+
+      '<div style="text-align:right;margin-top:6px"><button class="archive-del" id="detailDel">删除</button></div>';
+    updateResultTools();
+    const rr=J.build(r.opts);
+    lastResult={opts:r.opts, result:rr};
+    $('resultKe').innerHTML=renderKe(rr);
+    // 记录信息（优先用记录里保存的内容）
+    const n={feedback:r.feedback||'', duanke:r.duanke||''};
+    $('recordSummary').textContent=noteSummary(n);
+    $('recordFeedback').value=n.feedback;
+    $('recordDuanke').value=n.duanke;
+    $('recordCard').classList.remove('open');
+    $('recordBody').classList.add('hidden');
+    $('recordArrow').textContent='▾';
+    $('detailDel').addEventListener('click',()=>{
+      if(!confirm('删除这条课式？')) return;
+      records=records.filter(x=>x.id!==r.id); save(K_RECORDS,records);
+      lastResult=null; currentRecordId=null; showPage('archive'); toast('已删除');
+    });
+  }
+
+  // ---------- 初始化 ----------
+  renderGroups(); setNow();
+  $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
+})();

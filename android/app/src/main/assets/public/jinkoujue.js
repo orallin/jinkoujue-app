@@ -1,0 +1,634 @@
+/* 大六壬金口诀排盘 —— 与 scripts/jinkoujue.py 逐函数对应的前端实现 */
+(function (root) {
+  'use strict';
+
+  const GAN = '甲乙丙丁戊己庚辛壬癸';
+  const ZHI = '子丑寅卯辰巳午未申酉戌亥';
+  const GAN_WX = {甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'};
+  const ZHI_WX = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+  const GAN_YY = {甲:'阳',乙:'阴',丙:'阳',丁:'阴',戊:'阳',己:'阴',庚:'阳',辛:'阴',壬:'阳',癸:'阴'};
+  const ZHI_YY = {子:'阳',丑:'阴',寅:'阳',卯:'阴',辰:'阳',巳:'阴',午:'阳',未:'阴',申:'阳',酉:'阴',戌:'阳',亥:'阴'};
+  const WX_SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};
+  const WX_KE = {木:'土',土:'水',水:'火',火:'金',金:'木'};
+
+  const JIANG_NAMES = {亥:'登明',戌:'河魁',酉:'从魁',申:'传送',未:'小吉',午:'胜光',巳:'太乙',辰:'天罡',卯:'太冲',寅:'功曹',丑:'大吉',子:'神后'};
+  const JIAN_TO_JIANG = {寅:'亥',卯:'戌',辰:'酉',巳:'申',午:'未',未:'午',申:'巳',酉:'辰',戌:'卯',亥:'寅',子:'丑',丑:'子'};
+  const JIANG_GEJUE = {
+    辰:'天罡战斗争文状，医药屠厨凶恶人；\n金火相生为小吉，木来舌事兄弟分；\n若逢水上争田土，斗打官灾寅卯刑。',
+    巳:'太乙言是凶怪动，梦寐虚惊鸟雀鸣；\n妇女轻薄淫乱事，阴私传送走西东；\n若逢土木为文字，金水阴灾病患沉；\n上克下兮为之产，下克上兮口吐红。',
+    午:'胜光发用忧惊恐，财帛文书信息临；\n富贵生和鞍马事，宜居土木喜相逢；\n若逢金水屯迁病，马亡财失血光生；\n水在上兮文书阻，水在下兮失公文。',
+    未:'小吉酒食来合会，婚姻妇女并交易；\n相生五谷物钱文，相克阴谋无不济；\n火金旺处喜相逢，寅木官灾百事凶；\n若临水上竞田园，克者为无旺者是。',
+    申:'传送有人奔走出，水土相生人富贵；\n见火人灾病主沉，木来口舌凶晦至；\n道逢车碾寅卯冲，问觅军人巳午是。',
+    酉:'从魁妇女索离休，火克阴私为此由；\n壮力妇女多厚重，钗钏金银酒器求；\n木来口舌阴私祸，见火屯灾损女忧。',
+    戌:'河魁狱讼畜亡游，僧道奴仆贵贱搜；\n见墓尸骸逢水竞，木遭刑苦主人忧；\n生合金火贫而富，若见刑冲定主愁。',
+    亥:'登明无事莫追求，乞索求财仔细搜；\n妇人无淫性情善，木生金旺美中收；\n若逢土上争田地，见火阴灾妇病休。',
+    子:'神后奸淫失望求，临子随波性逐流；\n若居金木重重吉，见土相争田与畴；\n火入妇灾阴病患，血光惊恐理中搜。',
+    丑:'大吉咀咒作冤仇，直蠢之人贵贱求；\n宜临金火生合吉，见水相争自有由；\n见木官灾详上下，五行生克课中谋。',
+    寅:'功曹官吏簿司书，贵重清高富贵奇；\n大树老翁医药者，相生水火喜无疑；\n见金口舌钱财散，无贵无官文学迟；\n若逢土上遭官事，四位之中仔细推。',
+    卯:'太冲劫煞伤人物，门户车船并桥木；\n见金口舌相斗争，入土伤财官事毒；\n若逢水上吉人来，断此无凶乃有福。'
+  };
+  const GUI_SHEN = [
+    {s:'贵',n:'天乙贵人',gz:'己丑',wx:'土',yy:'阴'},
+    {s:'螣',n:'螣蛇',gz:'丁巳',wx:'火',yy:'阴'},
+    {s:'朱',n:'朱雀',gz:'丙午',wx:'火',yy:'阳'},
+    {s:'六',n:'六合',gz:'乙卯',wx:'木',yy:'阴'},
+    {s:'勾',n:'勾陈',gz:'戊辰',wx:'土',yy:'阳'},
+    {s:'青',n:'青龙',gz:'甲寅',wx:'木',yy:'阳'},
+    {s:'空',n:'天空',gz:'戊戌',wx:'土',yy:'阳'},
+    {s:'白',n:'白虎',gz:'庚申',wx:'金',yy:'阳'},
+    {s:'常',n:'太常',gz:'己未',wx:'土',yy:'阴'},
+    {s:'玄',n:'玄武',gz:'壬子',wx:'水',yy:'阳'},
+    {s:'阴',n:'太阴',gz:'辛酉',wx:'金',yy:'阴'},
+    {s:'后',n:'天后',gz:'癸亥',wx:'水',yy:'阴'}
+  ];
+  const GUI_START = {甲:['丑','未'],戊:['丑','未'],庚:['丑','未'],乙:['子','申'],己:['子','申'],丙:['亥','酉'],丁:['亥','酉'],壬:['巳','卯'],癸:['巳','卯'],辛:['午','寅']};
+  const GUI_GEJUE = {
+    贵:'天乙贵神喜庆多，投知参谒事皆和；\n须知接引来成就，旺相相生贵客多。',
+    螣:'腾蛇妇女应阴私，火旺光明鬼怪尸；\n惊恐忧疑人口病，失物官灾须应之。',
+    朱:'朱雀南方是火精，女人鞍马讼公庭；\n火光口舌须见血，飞鸟文书是此情。',
+    六:'六合公吏应阳人，门上追呼官事临；\n成合婚姻事成就，若居囚死病呻吟。',
+    勾:'勾陈妇女爱争张，应得田宅竟土桑；\n两木上下来克紧，官灾妻女小丧亡。',
+    青:'青龙富足贵人名，旺相资财喜自生；\n益禄官迁进人口，适逢百事尽欢荣。',
+    空:'天空惊恐主先忧，辰戌临家主病忧；\n木克本神家长死，阴支受克妇人休。',
+    白:'白虎当凶事不常，死丧道路见逃亡；\n临于本位重重祸，入木口舌入火伤。',
+    常:'太常阴人财帛喜，此神上课主亨通；\n不忧上下临金火，只怕木来重克凶。',
+    玄:'玄武阳人斜眼窥，有人谋害见逃移；\n被人盗贼妻女走，鬼动神来无不知。',
+    阴:'太阴妇女应金星，或吉或凶未见情；\n立于水上多招吉，木火人谋暗昧生。',
+    后:'天后良家妇女名，为人多喜应财兴；\n婚姻嫁娶临金上，得位重重禄渐生。'
+  };
+  const WUZI = {甲:'甲',己:'甲',乙:'丙',庚:'丙',丙:'戊',辛:'戊',丁:'庚',壬:'庚',戊:'壬',癸:'壬'};
+
+  const SANHE = {寅:'寅午戌',午:'寅午戌',戌:'寅午戌',申:'申子辰',子:'申子辰',辰:'申子辰',巳:'巳酉丑',酉:'巳酉丑',丑:'巳酉丑',亥:'亥卯未',卯:'亥卯未',未:'亥卯未'};
+  const YIMA = {'寅午戌':'申','申子辰':'寅','巳酉丑':'亥','亥卯未':'巳'};
+  const JIE_SHA = {'寅午戌':'亥','申子辰':'巳','巳酉丑':'寅','亥卯未':'申'};
+  const YUE_DE = {'寅午戌':'丙','亥卯未':'甲','申子辰':'壬','巳酉丑':'庚'};
+  const TIAN_DE = {寅:['丁'],卯:['庚','申'],辰:['壬'],巳:['辛'],午:['癸','亥'],未:['甲'],申:['癸'],酉:['甲','寅'],戌:['丙'],亥:['乙'],子:['巳'],丑:['庚']};
+  const TIAN_MA = {寅:'午',申:'午',卯:'申',酉:'申',辰:'戌',戌:'戌',巳:'子',亥:'子',午:'寅',子:'寅',未:'辰',丑:'辰'};
+  const WU_GUI = {甲:['巳','午'],己:['巳','午'],乙:['寅','卯'],庚:['寅','卯'],丙:['子','丑'],辛:['子','丑'],丁:['戌','亥'],壬:['戌','亥'],戊:['申','酉'],癸:['申','酉']};
+  const TIAN_XI = {寅:['戌','亥','子'],卯:['戌','亥','子'],辰:['戌','亥','子'],巳:['丑','寅','卯'],午:['丑','寅','卯'],未:['丑','寅','卯'],申:['辰','巳','午'],酉:['辰','巳','午'],戌:['辰','巳','午'],亥:['未','申','酉'],子:['未','申','酉'],丑:['未','申','酉']};
+  const SI_QIU = {寅:'丑',卯:'丑',辰:'丑',巳:'辰',午:'辰',未:'辰',申:'未',酉:'未',戌:'未',亥:'戌',子:'戌',丑:'戌'};
+  const TIAN_YI = {}; ZHI.split('').forEach(m => TIAN_YI[m] = ZHI[(ZHI.indexOf(m)+8)%12]);
+  const DA_KONG_WX = {'庚辛申酉':'金','壬癸亥子':'水'};
+  // —— 补全常用神煞起法 ——
+  const TIAN_DE_HE = {寅:'壬',卯:'乙',辰:'丁',巳:'丙',午:'丁',未:'己',申:'戊',酉:'己',戌:'辛',亥:'庚',子:'辛',丑:'乙'};
+  const YUE_DE_HE = {'寅午戌':'辛','亥卯未':'己','申子辰':'丁','巳酉丑':'乙'};
+  const SHENG_QI = {}, SI_QI = {};
+  ZHI.split('').forEach(m => { SHENG_QI[m]=ZHI[(ZHI.indexOf(m)+10)%12]; SI_QI[m]=ZHI[(ZHI.indexOf(m)+4)%12]; });
+  const FEI_LIAN = {寅:'戌',卯:'巳',辰:'午',巳:'未',午:'申',未:'酉',申:'辰',酉:'亥',戌:'子',亥:'丑',子:'寅',丑:'卯'};
+  const ZAI_SHA = {'寅午戌':'子','申子辰':'午','巳酉丑':'卯','亥卯未':'酉'};
+  const JIE_MING = {甲:['申','酉'],己:['申','酉'],乙:['午','未'],庚:['午','未'],丙:['辰','巳'],辛:['辰','巳'],丁:['寅','卯'],壬:['寅','卯'],戊:['子','丑'],癸:['子','丑']};
+  const TAO_HUA = {'寅午戌':'卯','申子辰':'酉','巳酉丑':'午','亥卯未':'子'};
+  const HUA_GAI = {'寅午戌':'戌','申子辰':'辰','巳酉丑':'丑','亥卯未':'未'};
+  const JIANG_XING = {'寅午戌':'午','申子辰':'子','巳酉丑':'酉','亥卯未':'卯'};
+  const PO_SUI = {}; '寅申巳亥'.split('').forEach(c=>PO_SUI[c]='酉'); '子午卯酉'.split('').forEach(c=>PO_SUI[c]='巳'); '辰戌丑未'.split('').forEach(c=>PO_SUI[c]='丑');
+  const TIAN_SHE = {寅:'戊寅',卯:'戊寅',辰:'戊寅',巳:'甲午',午:'甲午',未:'甲午',申:'戊申',酉:'戊申',戌:'戊申',亥:'甲子',子:'甲子',丑:'甲子'};
+  const SANG_CHE = {寅:'酉',卯:'酉',辰:'酉',巳:'子',午:'子',未:'子',申:'卯',酉:'卯',戌:'卯',亥:'午',子:'午',丑:'午'};
+  const TIAN_YI_GUI = {甲:['丑','未'],戊:['丑','未'],庚:['丑','未'],乙:['子','申'],己:['子','申'],丙:['亥','酉'],丁:['亥','酉'],壬:['卯','巳'],癸:['卯','巳'],辛:['午','寅']};
+
+  const JIE_LONGS = [315,345,15,45,75,105,135,165,195,225,255,285];
+  const JIE_ZHI = '寅卯辰巳午未申酉戌亥子丑'.split('');
+  const ZHONG_LONGS = [330,0,30,60,90,120,150,180,210,240,270,300];
+  const ZHONG_JIANG = '亥戌酉申未午巳辰卯寅丑子'.split('');
+
+  const idxZ = z => ZHI.indexOf(z);
+  const idxG = g => GAN.indexOf(g);
+  const ganzhi = n => GAN[n%10] + ZHI[n%12];
+  const ganAt = (dayGan, zhi) => GAN[(idxG(WUZI[dayGan]) + idxZ(zhi)) % 10];
+  const elOf = ch => (ch in GAN_WX) ? GAN_WX[ch] : ZHI_WX[ch];
+  const yyOf = ch => (ch in GAN_YY) ? GAN_YY[ch] : ZHI_YY[ch];
+
+  // 北京时间字符串 -> UTC 毫秒
+  function parseBJT(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s || '');
+    if (!m) throw new Error('时间格式应为 YYYY-MM-DD HH:MM');
+    return {y:+m[1], mo:+m[2], d:+m[3], h:+m[4], mi:+m[5]};
+  }
+  function utcMs(t) { return Date.UTC(t.y, t.mo-1, t.d, t.h, t.mi) - 8*3600*1000; }
+  function solarLongitude(t) {
+    const jd = utcMs(t)/86400000 + 2440587.5 + 70/86400000;
+    const T = (jd - 2451545.0)/36525.0;
+    const l0 = 280.46646 + 36000.76983*T + 0.0003032*T*T;
+    const M = (357.52911 + 35999.05029*T - 0.0001537*T*T) * Math.PI/180;
+    const C = (1.914602 - 0.004817*T - 0.000014*T*T)*Math.sin(M)
+            + (0.019993 - 0.000101*T)*Math.sin(2*M) + 0.000289*Math.sin(3*M);
+    const omega = (125.04 - 1934.136*T) * Math.PI/180;
+    let lon = (l0 + C - 0.00569 - 0.00478*Math.sin(omega)) % 360;
+    if (lon < 0) lon += 360;
+    return lon;
+  }
+  const sector = (lon, start) => Math.floor(((lon - start) % 360 + 360) % 360 / 30);
+  function monthBranch(t) { return JIE_ZHI[sector(solarLongitude(t), JIE_LONGS[0])]; }
+  function yuejiang(t, boundary) {
+    if (boundary === 'jie') return JIAN_TO_JIANG[monthBranch(t)];
+    return ZHONG_JIANG[sector(solarLongitude(t), ZHONG_LONGS[0])];
+  }
+  function yearPillars(t) {
+    const lon = solarLongitude(t);
+    const y = (lon >= 285 && lon < 315) ? t.y - 1 : t.y;
+    return ganzhi(((y - 1984) % 60 + 60) % 60);
+  }
+  function monthPillars(yearGan, mb) {
+    const start = {'甲':2,'己':2,'乙':4,'庚':4,'丙':6,'辛':6,'丁':8,'壬':8,'戊':0,'癸':0}[yearGan];
+    return GAN[(start + idxZ(mb) - idxZ('寅') + 10) % 10] + mb;
+  }
+  const hourBranch = t => ZHI[((t.h + 1) >> 1) % 12];
+  const hourPillars = (dayGan, t) => ganAt(dayGan, hourBranch(t)) + hourBranch(t);
+  function dayIndex(t) {
+    let d = Date.UTC(t.y, t.mo-1, t.d);
+    if (t.h === 23) d += 86400000; // 23点换日
+    const anchor = Date.UTC(2015, 4, 9);
+    return ((21 + Math.round((d - anchor)/86400000)) % 60 + 60) % 60;
+  }
+  function pillarsFromTime(t, boundary) {
+    const dayGz = ganzhi(dayIndex(t));
+    const yearGz = yearPillars(t);
+    const mb = monthBranch(t);
+    return {
+      year: yearGz,
+      month: monthPillars(yearGz[0], mb),
+      day: dayGz,
+      hour: hourPillars(dayGz[0], t),
+      yj: yuejiang(t, boundary)
+    };
+  }
+
+  function jiangShen(yj, hourZhi, difeng) { return ZHI[(idxZ(yj)+idxZ(difeng)-idxZ(hourZhi)+120)%12]; }
+  function guiShen(dayGan, daytime, difeng) {
+    const start = GUI_START[dayGan][daytime === 'day' ? 0 : 1];
+    const si = idxZ(start);
+    const dir = [11,0,1,2,3,4].includes(si) ? 1 : -1;
+    let steps = dir === 1 ? (idxZ(difeng)-si+12)%12 : (si-idxZ(difeng)+12)%12;
+    const gs = GUI_SHEN[steps%12];
+    return {起点支:start, 方向:dir===1?'顺':'逆', 步数:steps, 简称:gs.s, 全名:gs.n, 干支:gs.gz, 五行:gs.wx, 阴阳:gs.yy, 支:gs.gz[1]};
+  }
+  function wangshuai(element, monthZhi) {
+    const ling = ZHI_WX[monthZhi];
+    if (element === ling) return '旺';
+    if (WX_SHENG[ling] === element) return '相';
+    if (WX_SHENG[element] === ling) return '休';
+    if (WX_KE[element] === ling) return '囚';
+    if (WX_KE[ling] === element) return '死';
+    return '平';
+  }
+  function neikeWangXing(els) {
+    const uniq = Array.from(new Set(els));
+    if (uniq.length === 1) return uniq[0];
+    if (uniq.length === 4) {
+      for (const x of uniq) if (!uniq.some(y => y!==x && WX_KE[y]===x)) return x;
+      return null;
+    }
+    if (uniq.length === 3) {
+      for (const x of uniq) {
+        if (uniq.some(y => y!==x && WX_KE[x]===y) && !uniq.some(y => y!==x && WX_KE[y]===x)) return x;
+      }
+      return null;
+    }
+    if (uniq.length === 2) {
+      const [a,b] = uniq;
+      const ca = els.filter(x=>x===a).length, cb = els.filter(x=>x===b).length;
+      if (ca !== cb) return ca > cb ? a : b;
+      if (WX_KE[a] === b) return a;
+      if (WX_KE[b] === a) return b;
+      if (WX_SHENG[a] === b) return b;
+      if (WX_SHENG[b] === a) return a;
+    }
+    return null;
+  }
+  function wangxiang(element, monthZhi, pillars, neikeWang, yuejiangZhi) {
+    const lingZhi = yuejiangZhi || monthZhi;
+    const yujiang = wangshuai(element, lingZhi);
+    const yueling = wangshuai(element, monthZhi);
+    const tags = [];
+    if (element === ZHI_WX[monthZhi]) tags.push('四时旺');
+    const shengWo = Object.keys(WX_SHENG).find(k => WX_SHENG[k] === element);
+    const sources = [];
+    [['年','年'],['月','月'],['日','日'],['时','时']].forEach(([label,key]) => {
+      const gz = pillars[key];
+      for (let i=0;i<gz.length;i++) {
+        if (elOf(gz[i]) === shengWo) sources.push(label + (i===0?'干':'支') + gz[i]);
+      }
+    });
+    if (sources.length) tags.push('相生旺（得' + sources.join('、') + shengWo + '生）');
+    if (ZHI_WX[pillars['日'][1]] === shengWo) tags.push('随日辰旺');
+    let kei;
+    if (neikeWang == null || neikeWang === element) kei = '旺';
+    else if (WX_SHENG[neikeWang] === element) kei = '相';
+    else if (WX_SHENG[element] === neikeWang) kei = '休';
+    else if (WX_KE[element] === neikeWang) kei = '囚';
+    else if (WX_KE[neikeWang] === element) kei = '死';
+    else kei = '平';
+    return {月将旺衰:yujiang, 月令旺衰:yueling, 课内旺衰:kei, 古法三旺:tags, 课内旺行:neikeWang};
+  }
+  function xunkong(dayGz) {
+    let n = 0; for (let i=0;i<60;i++) if (ganzhi(i)===dayGz) { n=i; break; }
+    const xun = Math.floor(n/10)*10, shou = ganzhi(xun);
+    const kong = [ZHI[(idxZ(shou[1])+10)%12], ZHI[(idxZ(shou[1])+11)%12]];
+    let big = [];
+    if (shou==='甲子' || shou==='甲午') big = '壬癸亥子'.split('');
+    else if (shou==='甲申' || shou==='甲寅') big = '庚辛申酉'.split('');
+    return {kong, big};
+  }
+
+  function shenshaTokens(pillars, four) {
+    const ny = pillars['年'][1], my = pillars['月'][1], dy = pillars['日'][1];
+    const tokens = {};
+    const positions = {
+      人元:[four['人元']], 神干:[four['贵神'].干支[0]], 神支:[four['贵神'].干支[1]],
+      将干:[four['将神']['干']], 将支:[four['将神']['支']], 地分:[four['地分']]
+    };
+    const add = (name, marks) => marks.forEach(m => {
+      if (!m) return;
+      if (!tokens[name]) tokens[name] = [];
+      if (!tokens[name].includes(m)) tokens[name].push(m);
+    });
+    const hit = mark => Object.keys(positions).filter(p => positions[p].includes(mark));
+    add('驿马(日支)', hit(YIMA[SANHE[dy]]));
+    add('劫煞(日支)', hit(JIE_SHA[SANHE[dy]]));
+    add('天马(月)', hit(TIAN_MA[my]));
+    TIAN_DE[my].forEach(d => add('天德(月)', hit(d)));
+    add('月德(月)', hit(YUE_DE[SANHE[my]]));
+    TIAN_XI[my].forEach(d => add('天喜(季)', hit(d)));
+    add('丧门(年支)', hit(ZHI[(idxZ(ny)+2)%12]));
+    add('吊客(年支)', hit(ZHI[(idxZ(ny)-2+12)%12]));
+    add('病符(年支)', hit(ZHI[(idxZ(ny)-1+12)%12]));
+    WU_GUI[pillars['日'][0]].forEach(d => add('五鬼(日干)', hit(d)));
+    add('天罗(日前一辰)', hit(ZHI[(idxZ(dy)-1+12)%12]));
+    add('地网(天罗冲)', hit(ZHI[(idxZ(dy)+5)%12]));
+    add('四丘(季)', hit(SI_QIU[my]));
+    add('地煞(劫前五辰)', hit(ZHI[(idxZ(JIE_SHA[SANHE[dy]])+5)%12]));
+    add('天医(月)', hit(TIAN_YI[my]));
+    add('地医(天医冲)', hit(ZHI[(idxZ(TIAN_YI[my])+6)%12]));
+    // —— 补全常用神煞 ——
+    add('天德合(月)', hit(TIAN_DE_HE[my]));
+    add('月德合(月)', hit(YUE_DE_HE[SANHE[my]]));
+    add('生气(月)', hit(SHENG_QI[my]));
+    add('死气(月)', hit(SI_QI[my]));
+    add('飞廉(月)', hit(FEI_LIAN[my]));
+    add('灾煞(日支)', hit(ZAI_SHA[SANHE[dy]]));
+    JIE_MING[pillars['日'][0]].forEach(d => add('截命灾煞(日干)', hit(d)));
+    add('桃花(日支)', hit(TAO_HUA[SANHE[dy]]));
+    add('华盖(日支)', hit(HUA_GAI[SANHE[dy]]));
+    add('将星(日支)', hit(JIANG_XING[SANHE[dy]]));
+    add('破碎(日支)', hit(PO_SUI[dy]));
+    add('天赦(季)', hit(TIAN_SHE[my][1])); // 天赦按支查
+    add('丧车(季)', hit(SANG_CHE[my]));
+    TIAN_YI_GUI[pillars['日'][0]].forEach(d => add('天乙贵人(日干)', hit(d)));
+    const ganMarks = [positions['人元'][0], positions['神干'][0], positions['将干'][0]];
+    if (ganMarks.includes('甲')) add('六甲(干)', hit('甲'));
+    if (ganMarks.includes('丁')) add('六丁(干)', hit('丁'));
+    return tokens;
+  }
+  function classifyShensha(tokens) {
+    const posToWei = {人元:'人煞',神干:'贵煞',神支:'贵煞',将干:'将煞',将支:'将煞',地分:'地煞'};
+    const out = {人煞:[],贵煞:[],将煞:[],地煞:[]};
+    const order = ['天赦','天德','月德','天德合','月德合','天医','地医','生气','天乙贵人','六甲','驿马','天马','天喜','将星','华盖','桃花','四丘','地煞','丧门','吊客','病符','死气','飞廉','劫煞','灾煞','五鬼','天罗','地网','地医','破碎','截命灾煞','丧车','六丁'];
+    Object.keys(tokens).forEach(name => {
+      const short = name.split('(')[0];
+      tokens[name].forEach(p => {
+        const wei = posToWei[p];
+        if (wei && !out[wei].includes(short)) out[wei].push(short);
+      });
+    });
+    Object.keys(out).forEach(wei => out[wei].sort((a,b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia<0?99:ia) - (ib<0?99:ib);
+    }));
+    return Object.fromEntries(Object.entries(out).filter(([k,v]) => v.length));
+  }
+
+  function detectDongs(four) {
+    const gan = four['人元'], shenG = four['贵神']['干'], shen = four['贵神']['支'],
+          jiangG = four['将神']['干'], jiang = four['将神']['支'], fang = four['地分'];
+    const e = elOf;
+    const wudong = [];
+    if (WX_KE[e(gan)] === e(fang)) wudong.push('妻动(干克方)');
+    if (WX_KE[e(shen)] === e(gan)) wudong.push('官动(神克干)');
+    if (WX_KE[e(shen)] === e(jiang)) wudong.push('贼动(神克将)');
+    if (WX_KE[e(jiang)] === e(shen)) wudong.push('财动(将克神)');
+    if (WX_KE[e(fang)] === e(gan)) wudong.push('鬼动(方克干)');
+    // 天干层五动（单独说明）：天干只与天干作用——神干克将干=贼动、将干克神干=财动、神干克人元=官动
+    const wudongGan = [];
+    if (WX_KE[e(shenG)] === e(jiangG)) wudongGan.push('贼动(神干克将干)');
+    if (WX_KE[e(jiangG)] === e(shenG)) wudongGan.push('财动(将干克神干)');
+    if (WX_KE[e(shenG)] === e(gan)) wudongGan.push('官动(神干克人元)');
+    const sandong = [];
+    if (WX_SHENG[e(fang)] === e(gan)) sandong.push('父母动(方生干)');
+    if (WX_SHENG[e(gan)] === e(fang)) sandong.push('子孙动(干生方)');
+    if (e(gan) === e(fang)) sandong.push('兄弟动(干方同气)');
+    const wai = [], nei = [];
+    [['人元',gan],['贵神',shen]].forEach(([an,a]) => [['将神',jiang],['地分',fang]].forEach(([bn,b]) => {
+      if (WX_KE[e(a)] === e(b)) wai.push(an+'克'+bn);
+      if (WX_KE[e(b)] === e(a)) nei.push(bn+'克'+an);
+    }));
+    const elements = [e(gan),e(shen),e(jiang),e(fang)];
+    const bichi = {};
+    Array.from(new Set(elements)).forEach(x => { const c = elements.filter(y=>y===x).length; if (c>=2) bichi[x]=c; });
+    return {五动:wudong, 五动天干:wudongGan, 三动:sandong, 外战:wai, 内战:nei, 比合:bichi};
+  }
+
+  function detectGeshi(four) {
+    const gan = four['人元'], shenG = four['贵神'].干支[0], shen = four['贵神']['支'];
+    const jiangG = four['将神']['干'], jiang = four['将神']['支'], fang = four['地分'];
+    const e = elOf, sheng = WX_SHENG, ke = WX_KE, out = [];
+    const add = (name, basis, note) => out.push({格局:name, 依据:basis, 主断:note});
+    const pair = (a,b,rel) => (rel==='生' && sheng[a]===b) || (rel==='克' && ke[a]===b);
+    const esg=e(shenG), ejg=e(jiangG), eg=e(gan), ef=e(fang);
+    if (pair(esg,eg,'生') && pair(ejg,ef,'生')) add('分局相生','神干生人元、将干生地分','一事分二、所趋各异；吉凶两派参旺衰空亡');
+    if (pair(esg,eg,'克') && pair(ejg,ef,'克')) add('分局相克','神干克人元、将干克地分','事一分为二，君子吉小人凶；利求官');
+    if (pair(eg,esg,'生') && pair(ef,ejg,'生')) add('合局相生','人元生神干、地分生将干','两事合一、同心同德，诸事大吉');
+    if (pair(eg,esg,'克') && pair(ef,ejg,'克')) add('合局相克','人元克神干、地分克将干','和中不和、先成后败、先合后散');
+    const zi=idxZ(fang), ji=idxZ(jiang), sh_i=idxZ(shen);
+    const zhi3 = new Set([fang,jiang,shen]);
+    if (ji===(zi+1)%12 && sh_i===(zi+2)%12) add('进连茹(顺)', fang+'→'+jiang+'→'+shen+'顺连','事体多顺、主将来；迟滞重叠');
+    else if (ji===(zi-1+12)%12 && sh_i===(zi-2+12)%12) add('退连茹(逆)', shen+'→'+jiang+'→'+fang+'逆连','事体多逆、主已往；迟滞牵连');
+    const up = new Set([jiang,shen]);
+    const hasAny = arr => arr.some(x => zhi3.has(x));
+    if (fang==='酉' && up.has('寅')) {
+      if (hasAny(['申'])) add('斩关','酉上寅木、又见申金','凶中得吉、关节开通、逃亡避罪');
+      else add('关','酉上见寅木','出行不通、囚禁难出、病孕隔碍');
+    }
+    if (fang==='卯' && up.has('戌')) {
+      if (hasAny(['寅','辰'])) add('毁隔','卯上戌土、又见寅辰木','凶中得吉、望人立至');
+      else add('隔','卯上见戌土','谒人不见、出行病孕不利');
+    }
+    if (fang==='卯' && up.has('申')) {
+      if (hasAny(['巳','午'])) add('破锁/叩键','卯上申金、又见巳午火','凶中得吉、遇赦脱困');
+      else add('锁','卯上见申金','囚禁行人病孕不利、构囚');
+    }
+    if (jiang===fang) add('将位伏吟','将支=地分','百事不动、隐伏未至');
+    if (shen===jiang) add('星将伏吟','神支=将支','心欲动身不动、疑惑不决');
+    if (zi===(ji+6)%12) add('反吟(将位)','将支冲地分','事反复、吉凶多不成、动摇不安');
+    if (sh_i===(ji+6)%12) add('星将反吟','神支冲将支','内外不和、灾祸迅速');
+    const ef2=e(fang), ej2=e(jiang), es2=e(shen), eg2=e(gan);
+    if (sheng[ef2]===ej2 && sheng[ej2]===es2 && sheng[es2]===eg2) add('层层生上','方生将、将生神、神生干','气运上行、求事得喜庆');
+    else if (ke[ef2]===ej2 && ke[ej2]===es2 && ke[es2]===eg2) add('层层克上','方克将、将克神、神克干','逼迫出外、口舌官鬼之灾');
+    if (sheng[eg2]===es2 && sheng[es2]===ej2 && sheng[ej2]===ef2) add('层层生下','干生神、神生将、将生方','福自上降、添人口财帛、行人归');
+    else if (ke[eg2]===es2 && ke[es2]===ej2 && ke[ej2]===ef2) add('层层克下','干克神、神克将、将克方','自上迫下、迫而还乡、求索口舌');
+    [['奇全(地上三奇)','乙丙丁'],['德全(天上三奇)','甲戊庚'],['义全(人间三奇)','壬癸辛']].forEach(([name,grp]) => {
+      if (new Set([gan,shenG,jiangG]).size===3 && grp.split('').every(c => [gan,shenG,jiangG].includes(c))) add(name,'人元/神干/将干凑齐三奇','利见大人、百事吉昌');
+    });
+    '寅午戌 亥卯未 巳酉丑 申子辰'.split(' ').forEach(grp => {
+      const inter = Array.from(zhi3).filter(x => grp.includes(x));
+      if (inter.length===3) add('三合全身', grp+'全','事体已成、谋望有成；查妒合冲破');
+      else if (inter.length===2) {
+        const miss = grp.split('').find(c => !inter.includes(c));
+        const seen = inter.slice().sort((a,b)=>idxZ(a)-idxZ(b)).join('');
+        add('三合破体(虚一待用)', '见'+seen+'缺'+miss, '待'+miss+'年月日时透出为应期');
+      }
+    });
+    const benjia = {甲:['寅'],乙:['卯'],丙:['午'],丁:['巳'],戊:['辰','戌'],己:['丑','未'],庚:['申'],辛:['酉'],壬:['子'],癸:['亥']};
+    const zhiArr = Array.from(zhi3);
+    if (zhiArr.length===1 && (benjia[gan]||[]).includes(zhiArr[0])) add('一类朝元', gan+'见三'+zhiArr[0],'事体重叠、闭伏不动；朝觐官方则吉');
+    else if (new Set([e(gan),es2,ej2,ef2]).size===1) add('四位俱比','四位皆'+ef2,'同类重叠、无生发、事多不成');
+    return out;
+  }
+
+  const JUGUAN_31 = {
+    '水金':['三水一金','文章科第、蟾宫折桂、得官荣贵；水在上主争讼'],
+    '水木':['三水一木','荣华、田庄浩大、子孙端美、家道兴旺'],
+    '水火':['三水一火','两说待考：一主家贫惨伤，一主水火既济、田宅富厚，按生克定'],
+    '水土':['三水一土','破家门、田庄破败、人亡恶死'],
+    '火木':['三火一木','相生反凶，家破财、残疾、阴人残患'],
+    '火土':['三火一土','破家财、人口多灾、田庄破尽'],
+    '火金':['三火一金','疾病疮痍、床枕呻吟、百事大凶'],
+    '火水':['三火一水','主不良、窃盗败露、刺配他乡'],
+    '木土':['三木一土','家贫、室中多行不良人'],
+    '木水':['三木一水','人少亡、作事无谋、虚诈取祸'],
+    '木火':['三木一火','乏资粮、家财破散'],
+    '金水':['三金一水','最不强、恶伤亡、夭折、官讼'],
+    '金火':['三金一火','一火克三金反主富贵、贵人接引，凶中取吉'],
+    '金木':['三金一木','软弱、头目之疾、阴人死伤'],
+    '土水':['三土一水','出刚强勇猛之人，遇丙丁发旺'],
+    '土木':['三土一木','乖张、破财无田产、兄弟不义'],
+    '土金':['三土一金','出英俊、聪慧有名声、文章科甲、家富吉庆']
+  };
+  const JUGUAN_22 = {
+    '金水':['二水二金','子孙多、妻美、家富贵、钱财粟帛，最吉'],
+    '土木':['二木二土','刑伤痨病、官事牢狱，大凶；一作二木二水，两说并存']
+  };
+  // 二X一Y一Z 用「主行|余行排序」做键
+  const JUGUAN_211_MAP = {
+    '水|木土':['二水一木一土','两说：一主性强少儿郎、以外姓为后；一主家道荣昌、资财进益'],
+    '土|水木':['二土一水一木','伤人口、疾病死丧、官事不绝，大凶'],
+    '金|水木':['二金一水一木','和会喜庆、子孙俊丽、田庄兴旺，吉'],
+    '木|水土':['二木一水一土','家中相争、妇女不端、儿孙向外'],
+    '金|水火':['二金一水一火','儿孙多病头疮、颠狂乱性，大凶'],
+    '木|火土':['二木一火一土','家荣昌、好善、进益田宅、求官有喜，吉'],
+    '木|金水':['二木一水一金','重重生上、子孙聪慧、田宅兴旺、资财喜庆，吉']
+  };
+  const WX_ORDER = {金:0,木:1,水:2,火:3,土:4};
+  function detectJuguan(four) {
+    const els = [elOf(four['人元']), elOf(four['贵神']['支']), elOf(four['将神']['支']), elOf(four['地分'])];
+    const cnt = {}; els.forEach(x => cnt[x] = els.filter(y=>y===x).length);
+    const vals = Object.keys(cnt).sort((a,b) => (cnt[b]-cnt[a]) || ((WX_ORDER[a]??9)-(WX_ORDER[b]??9)));
+    const basis = '人元'+els[0]+'、神'+els[1]+'、将'+els[2]+'、方'+els[3];
+    if (vals.length===1) return {组合:'四位纯'+vals[0], 依据:basis, 主断:'同类重叠、无生发，见格局栏「四位俱比」'};
+    if (vals.length===2 && cnt[vals[0]]===3) {
+      const [major,minor]=vals;
+      const hit = JUGUAN_31[major+minor] || ['三'+major+'一'+minor,'古诀未载，按聚行之势与异行之生克参断'];
+      return {组合:hit[0], 依据:basis, 主断:hit[1]};
+    }
+    if (vals.length===2) {
+      // Python frozenset：与顺序无关，两种排序都试
+      let hit = JUGUAN_22[vals[0]+vals[1]] || JUGUAN_22[vals[1]+vals[0]];
+      if (!hit) hit = ['二'+vals[0]+'二'+vals[1],'古诀未载，按两行聚势及生克参断'];
+      return {组合:hit[0], 依据:basis, 主断:hit[1]};
+    }
+    if (vals.length===3) {
+      const major = vals[0];
+      const others = vals.slice(1);
+      let hit = null;
+      // Python frozenset 余集：两种排列都试
+      hit = JUGUAN_211_MAP[major+'|'+others[0]+others[1]] || JUGUAN_211_MAP[major+'|'+others[1]+others[0]];
+      if (!hit) {
+        // Python 兜底名用 sorted(余行)（按 Unicode 码位，JS 默认 sort 一致）
+        const sorted = others.slice().sort();
+        hit = ['二'+major+'一'+sorted.join('一'),'古诀未载，按聚行之势与余行生克参断'];
+      }
+      return {组合:hit[0], 依据:basis, 主断:hit[1]};
+    }
+    return null;
+  }
+
+  // 入式歌：按课式特征逐条取用（四组：二X为爻／X入Y乡／上下主客／环境物象）
+  const RUSHI = {
+    er: {木:'二木为爻求难得', 土:'二土比和迟晚看', 金:'二金刑克都无顺', 火:'二火为灾百事残', 水:'二水皆须为大吉'},
+    ru: {'水火':'水来入火妇难安','金木':'金入木乡忧口舌','火金':'火临金位有屯迁','木土':'木来入土为刑狱','土水':'土行水上竞庄田'},
+    zhi: {寅:'但取寅申为贵客',申:'但取寅申为贵客',子:'子午卯酉吃食言',午:'子午卯酉吃食言',卯:'子午卯酉吃食言',酉:'子午卯酉吃食言',巳:'巳亥常为乞索物',亥:'巳亥常为乞索物',未:'小吉妇女酒食筵'},
+    gan: {甲:'甲乙为林单见树',乙:'甲乙为林单见树',丙:'丙丁旺处为高岭',丁:'丙丁旺处为高岭',庚:'庚辛为斜道亦详',辛:'庚辛为斜道亦详',戊:'戊己为坟看旺处',己:'戊己为坟看旺处',壬:'壬癸长河及沟涧',癸:'壬癸长河及沟涧'},
+    shen: {'贵':'贵神神祠并宅道','螣':'前一螣蛇为窑灶','朱':'朱雀窝巢有刑伤','六':'六合树木看生死','勾':'勾陈渠涧土堆滩','青':'青龙神树并枪刃','后':'天后池塘涧水泉','玄':'玄武鬼神并图画','常':'太常酒食五谷昌','白':'白虎道路及刀剑','空':'天空庙宇道僧仙','阴':'太阴碓磨共相连'}
+  };
+  function detectRushiGe(result) {
+    const f=result['四位'], dong=result['动象'], e=elOf;
+    // 地支层：人元取五行、贵神支、将神支、地分（人元作四位之主参与地支层生克）
+    const els=[e(f['人元']), e(f['贵神']['支']), e(f['将神']['支']), e(f['地分'])];
+    // 天干层：人元、贵神干、将神干；天干只与天干直接发生关系
+    const ganList=[f['人元'], f['贵神']['干支'][0], f['将神']['干']];
+    const ganEls=ganList.map(e);
+    const out=[], seen=new Set();
+    const add=(txt,basis,layer='主')=>{ const key=layer+'|'+txt; if(seen.has(key))return; seen.add(key); out.push({歌诀:txt, 依据:basis, 层:layer}); };
+    const WX_ORDER=['金','木','水','火','土'];
+    // 二X为爻（四位某行恰二见）
+    const cnt={}; els.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+    WX_ORDER.filter(x=>cnt[x]===2).forEach(x=>{ if(RUSHI.er[x]) add(RUSHI.er[x], '四位见二'+x); });
+    // X入Y乡：只对课内实际出现的五行对命中（地支层）
+    const elPresent=new Set(els);
+    WX_ORDER.forEach(a=>WX_ORDER.forEach(b=>{
+      if(elPresent.has(a) && elPresent.has(b) && a!==b && WX_KE[a]===b && RUSHI.ru[a+b]) add(RUSHI.ru[a+b], '四位'+a+'克'+b);
+    }));
+    // 天干层：天干只和天干发生关系，取人元/神干/将干的五行对
+    const ganPresent=new Set(ganEls);
+    WX_ORDER.forEach(a=>WX_ORDER.forEach(b=>{
+      if(ganPresent.has(a) && ganPresent.has(b) && a!==b && WX_KE[a]===b && RUSHI.ru[a+b]) add(RUSHI.ru[a+b], '天干'+a+'克'+b, '天干');
+    }));
+    // 上下主客（内外战与五动）
+    if(dong['外战'].length) add('上克下兮从外入','外战：'+dong['外战'].join('、'));
+    if(dong['内战'].length) add('下克上兮向外边','内战：'+dong['内战'].join('、'));
+    if(dong['五动'].some(x=>x.startsWith('妻动'))) add('客克主兮来索物','人元克地分');
+    if(dong['五动'].some(x=>x.startsWith('鬼动'))) add('主克客兮容空还','地分克人元');
+    let sheng=false, ke=false;
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(i!==j){ if(WX_SHENG[els[i]]===els[j]) sheng=true; if(WX_KE[els[i]]===els[j]) ke=true; }
+    if(sheng) add('四位相生百事吉','四位有相生');
+    if(ke) add('内有刑克忧患缠','四位有相克');
+    // 环境物象：地分、人元干、贵神
+    if(RUSHI.zhi[f['地分']]) add(RUSHI.zhi[f['地分']], '地分'+f['地分']);
+    if(RUSHI.gan[f['人元']]) add(RUSHI.gan[f['人元']], '人元'+f['人元']);
+    const gs=f['贵神']['简称'];
+    if(RUSHI.shen[gs]) add(RUSHI.shen[gs], '贵神'+f['贵神']['全名']);
+    return out;
+  }
+
+  function chooseYongyao(four, convention) {
+    const yy = [four['人元'], four['贵神']['支'], four['将神']['支'], four['地分']];
+    const ys = yy.map(yyOf);
+    const yang = ys.filter(x=>x==='阳').length;
+    let pos, rule;
+    if (yang===3) { pos = ys.findIndex(x=>x==='阴'); rule='三阳一阴取阴'; }
+    else if (yang===1) { pos = ys.findIndex(x=>x==='阳'); rule='三阴一阳取阳'; }
+    else if (convention==='alt') { pos=2; rule={0:'纯阴取将神',2:'二阴二阳取将神',4:'纯阳取将神'}[yang]; }
+    else { pos = (yang===0||yang===2)?2:1; rule={0:'纯阴取将神',2:'二阴二阳取将神',4:'纯阳取贵神'}[yang]; }
+    const names=['人元','贵神','将神','地分'];
+    return {位置:names[pos], rule, 阴阳:ys, 各位阴阳:Object.fromEntries(names.map((n,i)=>[n,ys[i]]))};
+  }
+
+  function build(opts) {
+    const {time, difeng, boundary='jie', daytime='auto', convention='classic', jiangGan='yuejiang', question='', yuejiang:yjOverride=''} = opts;
+    const t = parseBJT(time);
+    const p = pillarsFromTime(t, boundary);
+    const pillars = {'年':p.year,'月':p.month,'日':p.day,'时':p.hour};
+    const yj = yjOverride && idxZ(yjOverride)>=0 ? yjOverride : p.yj;
+    const dayTime = daytime !== 'auto' ? daytime : (idxZ(pillars['时'][1])>=3 && idxZ(pillars['时'][1])<=8 ? 'day' : 'night');
+    const hourZhi = pillars['时'][1];
+    const jsZhi = jiangShen(yj, hourZhi, difeng);
+    let jsGan;
+    if (jiangGan === 'daygan') jsGan = ganAt(pillars['日'][0], jsZhi);
+    else {
+      const steps = (idxZ(difeng)-idxZ(hourZhi)+12)%12;
+      const yjGan = ganAt(pillars['日'][0], yj);
+      jsGan = GAN[(idxG(yjGan)+steps)%10];
+    }
+    const gs = guiShen(pillars['日'][0], dayTime, difeng);
+    gs['干'] = ganAt(pillars['日'][0], gs['支']);
+    gs['干支'] = gs['干'] + gs['支'];
+    const renyuan = ganAt(pillars['日'][0], difeng);
+    const four = {
+      人元:renyuan,
+      贵神:gs,
+      将神:{干:jsGan, 支:jsZhi, 干支:jsGan+jsZhi, 月将:yj, 月将名:JIANG_NAMES[yj]},
+      地分:difeng
+    };
+    const monthZhi = pillars['月'][1];
+    const fourEls = [GAN_WX[renyuan], gs['五行'], ZHI_WX[jsZhi], ZHI_WX[difeng]];
+    const nw = neikeWangXing(fourEls);
+    const wang = {};
+    ['人元','贵神','将神','地分'].forEach((name,i) => {
+      const el = fourEls[i];
+      const xiang = wangxiang(el, monthZhi, pillars, nw, yj);
+      wang[name] = {五行:el, 旺衰:xiang['课内旺衰'], 课内旺行:nw, 月将旺衰:xiang['月将旺衰'], 月令旺衰:xiang['月令旺衰'], 课内旺衰:xiang['课内旺衰'], 古法三旺:xiang['古法三旺']};
+    });
+    const xk = xunkong(pillars['日']);
+    const tokens = shenshaTokens(pillars, four);
+    const built = {
+      所占事项: question || '（未提供）',
+      规则声明: {月将边界:boundary, 昼夜:dayTime, 用爻约定:convention, 将干取法:jiangGan, 旺衰基准:'课内旺行', 日界:'23:00 换日', 昼夜分界:'卯时起昼、酉时起夜'},
+      四柱:pillars,
+      月将:{支:yj, 名:JIANG_NAMES[yj]},
+      地分:difeng,
+      四位:four,
+      旺衰:wang,
+      旬空:xk.kong,
+      四大空亡:xk.big,
+      用爻:chooseYongyao(four, convention),
+      动象:detectDongs(four),
+      格局:detectGeshi(four),
+      五行聚管:detectJuguan(four),
+      神煞:tokens,
+      神煞分位:classifyShensha(tokens)
+    };
+    built['入式歌'] = detectRushiGe(built);
+    return built;
+  }
+
+  // 与 Python fmt() 一致的纯文本，供核对
+  function fmtText(result) {
+    const p=result['四柱'], f=result['四位'], w=result['旺衰'];
+    const kong=new Set(result['旬空']), big=new Set(result['四大空亡']);
+    const yy={'阳':'+','阴':'-'}, yw=result['用爻']['位置'], yj=result['月将']['支'];
+    const bigShort = DA_KONG_WX[result['四大空亡'].join('')] || (result['四大空亡'].join('、')||'无');
+    const mark = text => {
+      const parts=[];
+      if ([...text].some(c=>kong.has(c))) parts.push('空');
+      if ([...text].some(c=>big.has(c))) parts.push('大空（'+bigShort+'）');
+      return parts.join(' ');
+    };
+    const line = (label,gz,shen,yyv,wx,wang,isYong,kongMark) => {
+      const fs='\u3000';
+      let head = label+'：'+(shen?gz:fs+gz)+(shen?fs+shen:'');
+      if (isYong) head += fs+'用';
+      head += fs.repeat(Math.max(1,12-head.length));
+      return (head+yyv+' '+wx+' '+wang+'  '+kongMark).replace(/\s+$/,'');
+    };
+    const nw=w['人元']['课内旺行'];
+    let lines=[
+      p['年']+'年 '+p['月']+'月 '+p['日']+'日 '+p['时']+'时',
+      '空亡:'+result['旬空'].join('、')+' / 四大空亡:'+bigShort+' / 月将:'+yj+' / 课内:'+nw+'旺',
+      '',
+      line('人元',f['人元'],'',yy[GAN_YY[f['人元']]],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',mark(f['人元'])),
+      line('贵神',f['贵神']['干支'],f['贵神']['全名'],yy[f['贵神']['阴阳']],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',mark(f['贵神']['干支'])),
+      line('将神',f['将神']['干支'],JIANG_NAMES[f['将神']['支']],yy[ZHI_YY[f['将神']['支']]],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',mark(f['将神']['干支'])),
+      line('地分',f['地分'],'',yy[ZHI_YY[f['地分']]],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',mark(f['地分'])),
+      ''
+    ];
+    ['人煞','贵煞','将煞','地煞'].forEach(wei => {
+      const vals=result['神煞分位'][wei]; if (vals) lines.push(wei+'：'+vals.join('、'));
+    });
+    lines.push('');
+    lines.push('五动：'+(result['动象']['五动'].map(x=>x.split('(')[0]).join('、')||'无'));
+    const wdg = result['动象']['五动天干']||[];
+    if (wdg.length) lines.push('五动·天干：'+wdg.join('、'));
+    lines.push('三动：'+(result['动象']['三动'].map(x=>x.split('(')[0]).join('、')||'无'));
+    lines.push('');
+    lines.push('── 断课参考 ──');
+    lines.push('用爻：'+yw+'（'+result['用爻']['rule']+'）');
+    const rushi=result['入式歌']||[];
+    const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
+    if (mainR.length){ lines.push('入式歌：'); mainR.forEach(x=>lines.push('· '+x['歌诀'])); }
+    if (ganR.length){ lines.push('入式歌·天干：'); ganR.forEach(x=>lines.push('· '+x['歌诀'])); }
+    lines.push('格局：');
+    if (result['格局'].length) result['格局'].forEach(g=>lines.push('· '+g['格局']+'：'+g['依据']+'，'+g['主断']));
+    else lines.push('· 无典型格局');
+    const jg=result['五行聚管'];
+    if (jg) lines.push('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断']);
+    else lines.push('五行聚管：古诀未载，按聚行之势与余行生克参断');
+    let gejue='';
+    if (yw==='将神') gejue=JIANG_GEJUE[f['将神']['支']]||'';
+    else if (yw==='贵神') gejue=GUI_GEJUE[f['贵神']['简称']]||'';
+    if (gejue) { lines.push('用爻歌诀：'); lines.push(gejue); }
+    return lines.join('\n');
+  }
+
+  const JKJ = {GAN, ZHI, GAN_WX, ZHI_WX, GAN_YY, ZHI_YY, JIANG_NAMES, JIANG_GEJUE, GUI_GEJUE,
+    build, fmtText, pillarsFromTime, xunkong, solarLongitude, elOf, yyOf};
+  root.JKJ = JKJ;
+  if (typeof module !== 'undefined' && module.exports) module.exports = JKJ;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
