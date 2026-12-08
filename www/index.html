@@ -161,11 +161,6 @@
   <div class="sheet hidden" id="sheetTime">
     <div class="sheet-handle"></div>
     <div class="sheet-title-row">
-      <div class="tabs">
-        <button class="tab on" data-cal="gregorian">公历</button>
-        <button class="tab" data-cal="lunar">农历</button>
-        <button class="tab" data-cal="ganzhi">干支</button>
-      </div>
       <div class="sheet-actions">
         <button class="today-btn" id="timeToday">今日</button>
         <button class="confirm-btn" id="timeConfirm">确定</button>
@@ -182,14 +177,13 @@
       <div class="wheel-col" data-unit="hour"><div class="wheel-label">时</div><div class="wheel-items"></div></div>
       <div class="wheel-col" data-unit="minute"><div class="wheel-label">分</div><div class="wheel-items"></div></div>
     </div>
-    <div class="calendar-note" id="calendarNote"></div>
   </div>
 
   <!-- 数字地分弹窗 -->
   <div class="dialog hidden" id="dialogNumber">
     <h3>数字地分</h3>
     <div class="dialog-input-wrap">
-      <input type="text" id="numberInput" placeholder="请输入数字" inputmode="numeric">
+      <input type="text" id="numberInput" placeholder="请输入5位数字" inputmode="numeric">
       <button class="paste-btn" id="numberPaste" aria-label="随机">🎲</button>
     </div>
     <div class="dialog-hint">数字除 12 取余：子=1 丑=2 … 戌=11 亥=0</div>
@@ -207,8 +201,7 @@
       <span class="sheet-current">当前：<b id="difengCurrent">子</b></span>
     </div>
     <div class="zhi-grid difeng-grid" id="difengZhiGrid"></div>
-    <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
-  </div>
+      </div>
 
   <!-- 编辑占问弹窗（iOS 风格） -->
   <div class="ios-dialog hidden" id="dialogEdit">
@@ -258,8 +251,7 @@
       <button class="choice-chip" data-boundary="zhongqi">中气</button>
     </div>
     <div class="zhi-grid" id="jiangZhiGrid"></div>
-    <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
-  </div>
+      </div>
 
   <!-- 昼夜弹窗 -->
   <div class="sheet hidden" id="sheetDaynight">
@@ -274,8 +266,7 @@
       <button class="choice-chip" data-dn="day">日贵</button>
       <button class="choice-chip" data-dn="night">夜贵</button>
     </div>
-    <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
-  </div>
+      </div>
 
   <!-- 本命弹窗 -->
   <div class="sheet hidden" id="sheetBenming">
@@ -285,8 +276,7 @@
       <span class="sheet-current">当前：<b id="benmingCurrent">空</b></span>
     </div>
     <div class="zhi-grid" id="benmingZhiGrid"></div>
-    <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
-  </div>
+      </div>
 
   <!-- 性别弹窗 -->
   <div class="sheet hidden" id="sheetGender">
@@ -300,8 +290,7 @@
       <button class="choice-chip" data-gender="男">男</button>
       <button class="choice-chip" data-gender="女">女</button>
     </div>
-    <div class="sheet-foot"><button class="dlg-ok wide" data-close>完成</button></div>
-  </div>
+      </div>
 
   <div class="toast hidden" id="toast"></div>
 </div>

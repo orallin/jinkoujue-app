@@ -241,7 +241,8 @@ body{background:var(--bg);color:var(--ink);
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
   background:#fff;border-radius:20px 20px 0 0;padding:8px 20px calc(20px + var(--safe-bottom));
   z-index:40;box-shadow:0 -6px 30px rgba(0,0,0,.12)}
-.sheet-handle{width:40px;height:4px;background:#ddd;border-radius:3px;margin:4px auto 16px}
+.sheet-handle{height:22px;position:relative;margin:-2px 0 8px;touch-action:none}
+.sheet-handle::before{content:"";position:absolute;left:50%;top:9px;transform:translateX(-50%);width:40px;height:4px;background:#ddd;border-radius:3px}
 .sheet-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .sheet-title-row h3{margin:0;font-size:18px}
 .sheet-current{color:var(--muted);font-size:14px}
@@ -254,7 +255,7 @@ body{background:var(--bg);color:var(--ink);
 .tab{border:none;background:#fff;padding:7px 14px;font-size:14px;color:#555;cursor:pointer}
 .tab+.tab{border-left:1px solid #d8d8dc}
 .tab.on{background:var(--red);color:#fff}
-.sheet-actions{display:flex;align-items:center;gap:10px}
+.sheet-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
 .today-btn{border:none;background:none;color:#333;font-size:15px;cursor:pointer}
 .confirm-btn{border:none;background:var(--red);color:#fff;padding:8px 18px;border-radius:18px;
   font-size:15px;cursor:pointer}
@@ -274,11 +275,6 @@ body{background:var(--bg);color:var(--ink);
 .wheel-item.sel{color:#111;font-weight:700;font-size:19px}
 .wheel-pad{height:66px}
 .calendar-note{text-align:center;color:#aaa;font-size:12px;margin-top:10px}
-/* 农历/干支：仅显示居中提示 */
-#sheetTime.lunar-mode .sheet-actions,
-#sheetTime.lunar-mode .time-input-row,
-#sheetTime.lunar-mode .wheel-row{display:none}
-#sheetTime.lunar-mode .calendar-note{display:flex;align-items:center;justify-content:center;
   min-height:220px;margin-top:0;color:#888;font-size:15px}
 
 /* 中央对话框 */

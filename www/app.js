@@ -99,10 +99,6 @@
 
   let wheelSel={year:0,month:0,day:0,hour:0,minute:0};
   function openTimeSheet(){
-    // 每次打开默认公历视图
-    $('sheetTime').classList.remove('lunar-mode');
-    $('calendarNote').textContent='';
-    document.querySelectorAll('#sheetTime .tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.cal==='gregorian'));
     // 默认定位到 st.time（即打开页面后的当前时间）
     syncWheelFromTime();
     $('timeInput').value='';
@@ -111,15 +107,25 @@
     const raf = window.requestAnimationFrame || (fn=>setTimeout(fn,0));
     raf(()=>buildWheels());
   }
-  function buildWheels(){
-    const y=wheelSel.year;
-    const ranges={
-      year:[y-2,y-1,y,y+1,y+2],
+  function wheelRanges(){
+    const thisYear=new Date().getFullYear();
+    return {
+      year:Array.from({length:thisYear+10-1950+1},(_,i)=>1950+i), // 1950 ~ 当前+10
       month:[1,2,3,4,5,6,7,8,9,10,11,12],
       day:Array.from({length:31},(_,i)=>i+1),
       hour:Array.from({length:24},(_,i)=>i),
       minute:Array.from({length:60},(_,i)=>i)
     };
+  }
+  function markWheel(wrap,v){
+    wrap.querySelectorAll('.wheel-item').forEach(it=>{
+      const n=+it.dataset.v;
+      it.classList.toggle('sel',n===v);
+      it.classList.toggle('near',Math.abs(n-v)<=1);
+    });
+  }
+  function buildWheels(){
+    const ranges=wheelRanges();
     Object.keys(ranges).forEach(unit=>{
       const wrap=$('wheelRow').querySelector('[data-unit="'+unit+'"] .wheel-items');
       const sel=wheelSel[unit];
@@ -138,6 +144,29 @@
       wrap.querySelectorAll('.wheel-item').forEach(it=>it.addEventListener('click',()=>{
         wheelSel[unit]=+it.dataset.v; buildWheels();
       }));
+      // 滚动停止后自动选中居中项（无需再点一下）；监听只绑定一次。
+      if(!wrap._scrollBound){
+        wrap._scrollBound=true;
+        let timer=null;
+        wrap.addEventListener('scroll',()=>{
+          if(timer) clearTimeout(timer);
+          timer=setTimeout(()=>{
+            const curVals=wheelRanges()[unit];
+            let i=Math.round(wrap.scrollTop/44);
+            i=Math.max(0,Math.min(curVals.length-1,i));
+            const v=curVals[i];
+            if(v===wheelSel[unit]){ markWheel(wrap,v); return; }
+            wheelSel[unit]=v;
+            if(unit==='year'||unit==='month'){
+              const dim=new Date(wheelSel.year,wheelSel.month,0).getDate();
+              if(wheelSel.day>dim) wheelSel.day=dim;
+              buildWheels(); // 年/月变化需重建日列
+            } else {
+              markWheel(wrap,v);
+            }
+          },140);
+        });
+      }
     });
   }
   function syncWheelFromTime(){
@@ -163,17 +192,9 @@
     if(mo<1||mo>12||d<1||d>31||h>23||mi>59){ toast('日期时间不合法'); return; }
     wheelSel={year:y,month:mo,day:d,hour:h,minute:mi}; buildWheels();
   });
-  document.querySelectorAll('#sheetTime .tabs .tab').forEach(t=>t.addEventListener('click',()=>{
-    document.querySelectorAll('#sheetTime .tabs .tab').forEach(x=>x.classList.toggle('on',x===t));
-    const lunar=t.dataset.cal!=='gregorian';
-    // 农历/干支：只显示一条居中提示，隐藏输入行、滚轮与顶部操作
-    $('sheetTime').classList.toggle('lunar-mode', lunar);
-    $('calendarNote').textContent = lunar ? '农历与干支输入待规划，当前仅支持公历' : '';
-  }));
-
   // ---------- 数字地分 ----------
   $('numDifengBtn').addEventListener('click',()=>{ $('numberInput').value=''; openDialog('dialogNumber'); });
-  $('numberPaste').addEventListener('click',()=>{ $('numberInput').value=String(Math.floor(Math.random()*1000)); });
+  $('numberPaste').addEventListener('click',()=>{ $('numberInput').value=String(10000+Math.floor(Math.random()*90000)); });
   $('numberConfirm').addEventListener('click',()=>{
     const s=$('numberInput').value.trim();
     if(!/^\d+$/.test(s)){ toast('请输入数字'); return; }
@@ -185,13 +206,37 @@
   });
 
   // ---------- 弹窗通用 ----------
-  function openSheet(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
+  function openSheet(id){ closeAll(); $('sheetMask').classList.remove('hidden'); const el=$(id); el.style.transition=''; el.style.transform=''; el.classList.remove('hidden'); }
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
     ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
   }
   $('sheetMask').addEventListener('click',closeAll);
+  // 横条下拉收起弹窗（所有底部 sheet 通用）
+  document.querySelectorAll('.sheet').forEach(sheet=>{
+    const handle=sheet.querySelector('.sheet-handle');
+    if(!handle) return;
+    let sy=0, dy=0, active=false;
+    handle.addEventListener('touchstart',e=>{
+      active=true; sy=e.touches[0].clientY; dy=0;
+      sheet.style.transition='none';
+    },{passive:true});
+    handle.addEventListener('touchmove',e=>{
+      if(!active) return;
+      dy=Math.max(0,e.touches[0].clientY-sy);
+      sheet.style.transform='translateY('+dy+'px)';
+    },{passive:true});
+    const end=()=>{
+      if(!active) return;
+      active=false;
+      sheet.style.transition='transform .22s ease';
+      if(dy>64){ sheet.style.transform='translateY(110%)'; setTimeout(closeAll,220); }
+      else { sheet.style.transform='translateY(0)'; }
+    };
+    handle.addEventListener('touchend',end);
+    handle.addEventListener('touchcancel',end);
+  });
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
   $('dialogEdit').addEventListener('click',e=>{ if(e.target===$('dialogEdit')) closeAll(); });
   $('dialogDelete').addEventListener('click',e=>{ if(e.target===$('dialogDelete')) closeAll(); });
@@ -213,6 +258,7 @@
       $('difengCurrent').textContent = st.difeng;
       buildDifengGrid();
       rerenderIfResult();
+      closeAll();
     }));
   }
   $('difengField').addEventListener('click',()=>openDifengSheet('地分选择'));
@@ -225,7 +271,9 @@
       st.yuejiang = (st.yuejiang===b.dataset.z?'':b.dataset.z);
       $('jiangCurrent').textContent = boundaryText()+(st.yuejiang?'·'+st.yuejiang:'');
       buildJiangGrid();
+      syncJiangLabel();
       rerenderIfResult();
+      closeAll();
     }));
     document.querySelectorAll('#sheetJiang [data-boundary]').forEach(b=>b.addEventListener('click',()=>{
       st.boundary=b.dataset.boundary;
@@ -258,6 +306,7 @@
     document.querySelectorAll('#daynightChoices [data-dn]').forEach(x=>x.classList.toggle('on',x===b));
     $('daynightCurrent').textContent=DN_LABEL[st.daynight];
     $('daynightVal').textContent=DN_LABEL[st.daynight];
+    closeAll();
   }));
 
   // ---------- 本命 ----------
@@ -269,6 +318,7 @@
       $('benmingCurrent').textContent=st.benming||'空';
       $('benmingVal').textContent=st.benming||'空';
       buildBenmingGrid();
+      closeAll();
     }));
   }
   $('benmingBtn').addEventListener('click',()=>{
@@ -286,6 +336,7 @@
     document.querySelectorAll('#genderChoices [data-gender]').forEach(x=>x.classList.toggle('on',x===b));
     $('genderCurrent').textContent=st.gender||'空';
     $('genderVal').textContent=st.gender||'空';
+    closeAll();
   }));
 
   // ---------- 重置 ----------

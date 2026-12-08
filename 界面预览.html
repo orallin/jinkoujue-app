@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{
+  --bg:#f5f5f7; --card:#ffffff; --ink:#1a1a1a; --muted:#8a8a8f;
+  --line:#ececf0; --red:#c1121f; --red-soft:#fbeef0;
+  --wood:#2f9e44; --fire:#e03131; --earth:#7a5c30; --metal:#e8b400; --water:#1c6fd6;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:16px;overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding-top:var(--safe-top);position:relative}
+.hidden{display:none !important}
+
+/* 顶部 */
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px 10px}
+.brand{display:flex;align-items:center;gap:20px}
+.brand span{font-size:17px;color:#9a9aa0}
+.tab-active{color:var(--red) !important;font-weight:700;font-size:19px !important;
+  position:relative;padding-bottom:6px}
+.tab-active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:var(--red);border-radius:3px}
+.cloud-btn{border:none;background:none;color:#9a9aa0;padding:4px;cursor:pointer}
+
+/* 页面 */
+.page{padding:6px 20px 100px}
+.page.hidden{display:none}
+
+/* 分组 */
+.group-bar{display:flex;align-items:center;gap:10px;margin:6px 0 18px}
+.group-scroll{display:flex;gap:10px;overflow-x:auto;flex:1;scrollbar-width:none}
+.group-scroll::-webkit-scrollbar{display:none}
+.group-chip{flex:none;padding:8px 18px;border-radius:20px;border:1px solid #d8d8dc;
+  background:#fff;color:#555;font-size:14px;cursor:pointer;white-space:nowrap}
+.group-chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.group-add{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #d8d8dc;
+  background:#fff;color:#888;font-size:22px;line-height:1;cursor:pointer;display:flex;
+  align-items:center;justify-content:center}
+
+/* 输入字段 */
+.field{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;font-size:16px;color:var(--ink);display:flex;align-items:center;
+  justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,.02)}
+.question-field{margin-bottom:2px}
+.question-field input{flex:1;border:none;outline:none;background:none;font-size:14px;color:var(--ink)}
+.question-field input::placeholder{color:#b0b0b5}
+.clear-btn{border:none;background:none;color:#bbb;font-size:20px;cursor:pointer;padding:0 2px}
+.counter{text-align:right;color:#a8a8ad;font-size:13px;margin:8px 6px 14px}
+.time-field{margin-bottom:22px;cursor:pointer;font-size:17px}
+.refresh-btn{border:none;background:none;color:#777;cursor:pointer;padding:2px}
+
+/* 选择行 */
+.select-row{display:flex;gap:12px;margin-bottom:14px}
+.select-field{flex:1;justify-content:flex-start;cursor:pointer;text-align:left}
+.select-field b{font-weight:600;color:var(--ink)}
+.mini-field{flex:none;width:118px;justify-content:center;cursor:pointer;font-size:15px;color:#333}
+.mini-field b{font-weight:600}
+
+/* 操作按钮 */
+.action-row{display:flex;gap:14px;margin-top:26px}
+.btn-reset,.btn-pai{flex:1;padding:15px 0;border-radius:28px;font-size:17px;font-weight:600;
+  cursor:pointer}
+.btn-reset{background:#fff;border:1.5px solid var(--red);color:var(--red)}
+.btn-pai{background:var(--red);border:1.5px solid var(--red);color:#fff}
+
+/* 排盘结果 */
+.result-head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.rh-left{display:flex;align-items:center;gap:2px}
+.back-ico{border:none;background:none;color:#222;cursor:pointer;padding:2px 2px 2px 0;display:flex;align-items:center}
+.rh-title{font-size:19px;font-weight:700;color:var(--ink)}
+.shot-ico{border:none;background:none;color:#333;cursor:pointer;padding:4px;display:flex;align-items:center}
+.result-meta{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  font-size:13px;color:#666;line-height:1.7;margin-bottom:14px;word-break:break-all}
+/* 日期 + 占问卡片 */
+.info-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  font-size:14px;line-height:1.7;margin-bottom:14px;word-break:break-word}
+.info-card .info-date{color:var(--ink)}
+.info-card .info-q{color:var(--ink);margin-top:2px}
+/* 课式卡片：固定网格点位，每列精确对齐 */
+#page-result{padding-left:12px;padding-right:12px}
+.ke{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 10px;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  font-size:14px;line-height:1.7;margin-bottom:14px;white-space:normal;word-break:break-word}
+.wx-木{color:var(--wood)} .wx-火{color:var(--fire)} .wx-土{color:var(--earth)}
+.wx-金{color:var(--metal)} .wx-水{color:var(--water)}
+.kong{color:#e03131}.kw{color:#374151}
+.ke-strong{font-weight:700}
+/* 四柱行 / 空亡行：禁止换行，缩小字号保证一行看完 */
+.ke-pillars{white-space:nowrap;font-size:15px}
+.ke-kong-row{white-space:nowrap;font-size:14px}
+/* 四位行：9 个固定列，丁癸同列、丙丑未子同列、阴阳/五行/旺衰/空各占固定点 */
+.ke-line{display:grid;
+  grid-template-columns:44px 16px 20px 34px 16px 18px 16px 16px 1fr;
+  column-gap:0;white-space:nowrap;align-items:center;min-height:22px}
+.ke-line>span{display:block}
+.ke-line .c-label{text-align:left}
+/* 天干与地支拉开间距，避免贵神/将神点击误触；人元/地分同在 c-zhi 仍互相对齐 */
+.ke-line .c-zhi{padding-left:5px}
+.ke-line .c-gan,.ke-line .c-zhi,.ke-line .c-shen,.ke-line .c-yong,
+.ke-line .c-yy,.ke-line .c-wx,.ke-line .c-wang{text-align:center}
+.ke-line .c-mark{text-align:left}
+.ke-spacer{height:8px}
+/* 可点击的贵神/将神/动象：不加下划线 */
+.ke-line[data-gj]{cursor:pointer}
+.ke-line[data-gj]:active{background:var(--red-soft)}
+.dong-link{cursor:pointer;color:var(--red)}
+.dong-link:active{opacity:.6}
+/* 可点击的天干（所主内容）：不加下划线 */
+[data-gan]{cursor:pointer}
+[data-gan]:active{opacity:.6}
+/* 断课参考（默认折叠） */
+.duanke-card{background:#fff;border:1px solid var(--line);border-radius:14px;
+  margin-bottom:14px;overflow:hidden}
+.duanke-head{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;cursor:pointer}
+.duanke-label{color:var(--ink);font-size:15px;font-weight:400}
+.duanke-arrow{color:#999;transition:transform .2s}
+.duanke-card.open .duanke-arrow{transform:rotate(180deg)}
+.duanke-body{padding:0 12px 8px;border-top:1px solid var(--line);
+  font-size:14px;line-height:1.7;word-break:break-word;font-weight:400}
+.duanke-body>div{margin-top:3px}
+/* 课式页操作按钮行 */
+.result-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tool-chip{flex:none;padding:4px 10px;border:1px solid #d8d8dc;border-radius:14px;
+  background:#fff;color:#333;font-size:12px;line-height:16px;cursor:pointer;white-space:nowrap}
+.tool-chip:active{background:var(--red-soft)}
+.tool-chip b{font-weight:600;color:var(--ink)}
+.tool-chip .chev{color:#999}
+/* 记录信息折叠栏 */
+.record-card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.record-head{display:flex;align-items:center;padding:14px 16px;cursor:pointer;font-size:15px;gap:4px}
+.record-label{color:var(--ink);flex:none}
+.record-summary{flex:1;color:#999;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.record-arrow{color:#999;flex:none;transition:transform .2s}
+.record-card.open .record-arrow{transform:rotate(180deg)}
+.record-body{padding:0 16px 14px;border-top:1px solid var(--line)}
+.record-sub{display:block;color:#666;font-size:13px;margin:12px 0 6px}
+.record-area{width:100%;min-height:84px;border:1px solid #d8d8dc;border-radius:10px;
+  padding:10px 12px;font-size:14px;line-height:1.6;color:var(--ink);resize:vertical;outline:none;
+  font-family:inherit;background:#fafafa}
+.record-area:focus{border-color:var(--red);background:#fff}
+.record-btns{margin-top:12px;text-align:right}
+.record-save{border:none;background:var(--red);color:#fff;border-radius:18px;
+  padding:8px 20px;font-size:14px;cursor:pointer}
+.result-footer{text-align:center;color:#b0b0b5;font-size:13px;padding:6px 0 24px}
+.result-actions{margin-top:18px}
+.btn-save-group{width:100%;padding:14px 0;border-radius:26px;border:1.5px solid var(--red);
+  background:#fff;color:var(--red);font-size:16px;font-weight:600;cursor:pointer}
+
+/* 档案 */
+.archive-head{display:flex;justify-content:flex-end;align-items:center;margin:6px 0 14px}
+.archive-count{color:var(--muted);font-size:14px}
+.archive-groups{margin-bottom:16px}
+.archive-list{display:flex;flex-direction:column;gap:12px}
+/* 档案项：左滑露出编辑/删除 */
+.swipe-item{position:relative;overflow:hidden;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.swipe-actions{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:stretch}
+.swipe-actions button{border:none;color:#fff;font-size:15px;font-weight:600;width:76px;cursor:pointer}
+.swipe-edit{background:#8a8a8f}
+.swipe-del{background:var(--red)}
+.swipe-item .archive-item{position:relative;background:#fff;transform:translateX(0);
+  transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y}
+.swipe-item.open .archive-item{transform:translateX(-152px)}
+.archive-item{background:#fff;border-radius:14px;padding:14px 16px;cursor:pointer}
+.archive-item .ai-title{font-weight:600;font-size:15px;margin-bottom:6px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.5}
+.archive-item .ai-title .ai-q{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.archive-item .ai-tag{font-size:12px;color:var(--red);background:var(--red-soft);
+  padding:2px 8px;border-radius:10px;flex:none}
+.archive-item .ai-meta{font-size:12px;color:var(--muted)}
+.archive-del{border:none;background:none;color:#c8c8cc;font-size:18px;cursor:pointer;padding:0 2px}
+
+/* iOS 风格弹窗（编辑 / 删除） */
+.ios-dialog{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.35);padding:0 36px}
+.ios-dlg-card{width:100%;max-width:340px;background:#f7f7f8;border-radius:16px;overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.ios-dlg-title{font-size:19px;font-weight:700;color:#1a1a1a;padding:22px 22px 10px}
+.ios-dlg-input{display:block;width:calc(100% - 44px);margin:4px 22px 8px;min-height:110px;
+  background:#fff;border:1px solid #e2e2e5;border-radius:10px;padding:12px 14px;
+  font-size:15px;line-height:1.6;color:#1a1a1a;resize:none;outline:none;font-family:inherit}
+.ios-dlg-input:focus{border-color:var(--red)}
+.ios-dlg-text{font-size:16px;color:#1a1a1a;padding:6px 22px 22px;line-height:1.6}
+.ios-dlg-btns{display:flex;gap:12px;padding:12px 22px 22px}
+.ios-dlg-btn{flex:1;padding:13px 0;border-radius:22px;font-size:16px;font-weight:600;cursor:pointer}
+.ios-dlg-btn.cancel{background:#fff;border:1.5px solid var(--red);color:var(--red)}
+.ios-dlg-btn.ok{background:var(--red);border:1.5px solid var(--red);color:#fff}
+.empty-tip{text-align:center;color:#b0b0b5;padding:60px 20px;font-size:15px}
+
+/* 歌诀详情蒙版 */
+.gejue-dialog{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.4);padding:0 28px}
+.gejue-card{width:100%;max-width:380px;background:#fff;border-radius:16px;overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.gejue-title{font-size:19px;font-weight:700;color:var(--red);padding:22px 20px 10px;text-align:center}
+.gejue-text{font-size:14px;line-height:1.8;color:var(--ink);padding:0 20px 18px;
+  white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
+.gejue-text.wd-center{text-align:center}
+.gejue-text .gj-label{color:var(--muted);font-size:13px}
+/* 全宫十二宫位面板 */
+.qg-dialog{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.4);padding:0 10px}
+.qg-card{width:100%;max-width:352px;background:#fff;border-radius:14px;padding:12px;
+  box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.qg-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,96px);
+  border:1px solid #d8d8dc;border-radius:8px;overflow:hidden}
+/* 每格标准课式竖列：天干 | 核心支(竖直对齐) | 神名 | 旺衰 */
+/* 神名列撑满剩余宽度并右对齐，使神名与旺衰一起贴住格子右边，核心支仍在左侧竖列 */
+.qg-cell{display:grid;grid-template-columns:14px 14px 1fr 14px;column-gap:0;
+  border-right:1px solid #e5e5e8;border-bottom:1px solid #e5e5e8;padding:4px 2px;
+  font-size:14px;line-height:1.5;cursor:pointer;white-space:nowrap;overflow:hidden;align-items:center}
+.qg-cell.on{background:var(--red-soft)}
+.qg-cell:active{opacity:.65}
+.qg-cell .qg-gan{text-align:center}
+.qg-cell .qg-zhi{text-align:center}
+.qg-cell .qg-shen{overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:14px;padding-left:4px}
+.qg-cell .qg-wang{text-align:right}
+.qg-note{grid-column:2/4;grid-row:2/4;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:8px;color:#333;font-size:13px;line-height:1.9}
+.qg-note .qg-note-inner{max-width:170px}
+.qg-wang-ok{color:#333}
+.qg-wang-bad{color:var(--red)}
+
+/* 占位页 */
+.placeholder{text-align:center;color:#9a9aa0;padding:120px 20px;font-size:22px}
+.placeholder small{font-size:14px;color:#bbb}
+
+/* 底部导航 */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
+  display:flex;background:#fff;border-top:1px solid var(--line);
+  padding:8px 0 calc(8px + var(--safe-bottom));z-index:20}
+.bottom-nav button{flex:1;border:none;background:none;display:flex;flex-direction:column;
+  align-items:center;gap:3px;color:#9a9aa0;font-size:12px;cursor:pointer}
+.bottom-nav button.on{color:var(--red)}
+.nav-ico{font-size:22px;line-height:1}
+
+/* 弹窗遮罩 */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
+  background:#fff;border-radius:20px 20px 0 0;padding:8px 20px calc(20px + var(--safe-bottom));
+  z-index:40;box-shadow:0 -6px 30px rgba(0,0,0,.12)}
+.sheet-handle{width:40px;height:4px;background:#ddd;border-radius:3px;margin:4px auto 16px}
+.sheet-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sheet-title-row h3{margin:0;font-size:18px}
+.sheet-current{color:var(--muted);font-size:14px}
+.sheet-current b{color:var(--ink)}
+.sheet-foot{margin-top:18px}
+.chip-wide{width:100%}
+
+/* 时间弹窗 */
+.tabs{display:flex;border:1px solid #d8d8dc;border-radius:9px;overflow:hidden}
+.tab{border:none;background:#fff;padding:7px 14px;font-size:14px;color:#555;cursor:pointer}
+.tab+.tab{border-left:1px solid #d8d8dc}
+.tab.on{background:var(--red);color:#fff}
+.sheet-actions{display:flex;align-items:center;gap:10px}
+.today-btn{border:none;background:none;color:#333;font-size:15px;cursor:pointer}
+.confirm-btn{border:none;background:var(--red);color:#fff;padding:8px 18px;border-radius:18px;
+  font-size:15px;cursor:pointer}
+.time-input-row{display:flex;gap:10px;margin:6px 0 16px}
+.time-input-row input{flex:1;border:1px solid #d8d8dc;border-radius:10px;padding:10px 12px;
+  font-size:14px;outline:none}
+.time-input-row button{border:1px solid var(--red);background:#fff;color:var(--red);
+  border-radius:10px;padding:0 16px;font-size:14px;cursor:pointer}
+.wheel-row{display:flex;gap:4px;position:relative}
+.wheel-col{flex:1;text-align:center}
+.wheel-label{font-size:13px;color:#888;margin-bottom:6px}
+.wheel-items{height:176px;overflow-y:auto;scrollbar-width:none;position:relative;
+  -webkit-overflow-scrolling:touch}
+.wheel-items::-webkit-scrollbar{display:none}
+.wheel-item{height:44px;line-height:44px;font-size:17px;color:#c8c8cc;cursor:pointer}
+.wheel-item.near{color:#888}
+.wheel-item.sel{color:#111;font-weight:700;font-size:19px}
+.wheel-pad{height:66px}
+.calendar-note{text-align:center;color:#aaa;font-size:12px;margin-top:10px}
+/* 农历/干支：仅显示居中提示 */
+#sheetTime.lunar-mode .sheet-actions,
+#sheetTime.lunar-mode .time-input-row,
+#sheetTime.lunar-mode .wheel-row{display:none}
+#sheetTime.lunar-mode .calendar-note{display:flex;align-items:center;justify-content:center;
+  min-height:220px;margin-top:0;color:#888;font-size:15px}
+
+/* 中央对话框 */
+.dialog{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);
+  width:calc(100% - 60px);max-width:400px;background:#fff;border-radius:18px;
+  padding:22px;z-index:50;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.dialog h3{margin:0 0 18px;font-size:18px;font-weight:600}
+.dialog-input-wrap{display:flex;align-items:center;border:1px solid #ddd;border-radius:10px;
+  padding:0 12px;background:#fafafa}
+.dialog-input-wrap input{flex:1;border:none;background:none;outline:none;padding:12px 0;font-size:15px}
+.paste-btn{border:none;background:none;font-size:20px;cursor:pointer;padding:4px}
+.dialog-hint{color:#999;font-size:12px;margin-top:10px;line-height:1.5}
+.dialog-btns{display:flex;gap:12px;margin-top:22px}
+.dlg-cancel,.dlg-ok{flex:1;padding:12px 0;border-radius:22px;font-size:16px;font-weight:600;cursor:pointer}
+.dlg-cancel{background:#fff;border:1.5px solid var(--red);color:var(--red)}
+.dlg-ok{background:var(--red);border:1.5px solid var(--red);color:#fff}
+.dlg-ok.wide{width:100%;display:block}
+
+/* 选择项 */
+.boundary-row,.choice-row{display:flex;gap:12px;flex-wrap:wrap}
+.choice-chip{padding:10px 20px;border:1px solid #d8d8dc;border-radius:12px;background:#fff;
+  font-size:15px;cursor:pointer;color:#333}
+.boundary-row .choice-chip{flex:1}
+.choice-chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.zhi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.zhi-grid button{padding:12px 0;border:1px solid #d8d8dc;border-radius:12px;background:#fff;
+  font-size:17px;cursor:pointer}
+.zhi-grid button.on{background:var(--red);border-color:var(--red);color:#fff !important}
+.wx-木{color:var(--wood)}.wx-火{color:var(--fire)}.wx-土{color:var(--earth)}
+.wx-金{color:var(--metal)}.wx-水{color:var(--water)}
+
+/* 提示 */
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
+  background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;
+  font-size:14px;z-index:60;white-space:nowrap}
+
+body{background:#e9e9ec;display:flex;gap:18px;justify-content:center;padding:20px 0;flex-wrap:wrap}
+#app{max-width:none;width:375px;box-shadow:0 4px 24px rgba(0,0,0,.12);background:#f5f5f7;height:920px;overflow-y:auto}
+.ph{height:28px;background:#ddd;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#666}
+</style></head><body>
+<div id="app"><div class="ph">① 课式页（断课参考折叠；天干/贵神/将神/动名均可点）</div><div class="page" style="padding:6px 12px 20px"><div class="result-head"><div class="rh-left"><button class="back-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="rh-title">金口诀</span></div><button class="shot-ico"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/></svg></button></div><div class="info-date">日期：2026年12月07日 11:30:00</div><div class="info-q">占问：（未填写占问）</div><div class="ke"><div class="ke-pillars"><span class="ke-strong"><span class="wx-火" data-gan="丙">丙</span><span class="wx-火">午</span>年 <span class="wx-土" data-gan="戊">戊</span><span class="wx-水">子</span>月 <span class="wx-木" data-gan="乙">乙</span><span class="wx-木">卯</span>日 <span class="wx-水" data-gan="壬">壬</span><span class="wx-火">午</span>时</span></div><div class="ke-kong-row">空亡:<span class="kong">子、丑</span> / 四大空亡:<span class="kong">金</span> / 月将:<span class="kong">丑</span> / 课内:<span class="kong">土旺</span></div><div class="ke-spacer"></div><div class="ke-line"><span class="c-label">人元：</span><span class="c-gan ke-strong"></span><span class="c-zhi ke-strong"><span class="wx-火" data-gan="丙">丙</span></span><span class="c-shen"></span><span class="c-yong"></span><span class="c-yy">+</span><span class="c-wx">火</span><span class="c-wang">休</span><span class="c-mark"></span></div><div class="ke-line" data-gj="gui"><span class="c-label">贵神：</span><span class="c-gan ke-strong"><span class="wx-火" data-gan="丁">丁</span></span><span class="c-zhi ke-strong"><span class="wx-土">丑</span></span><span class="c-shen">贵人</span><span class="c-yong"></span><span class="c-yy">-</span><span class="c-wx">土</span><span class="c-wang">旺</span><span class="c-mark"><span class="kong">空</span></span></div><div class="ke-line" data-gj="jiang"><span class="c-label">将神：</span><span class="c-gan ke-strong"><span class="wx-水" data-gan="癸">癸</span></span><span class="c-zhi ke-strong"><span class="wx-土">未</span></span><span class="c-shen">小吉</span><span class="c-yong"><span class="ke-strong">用</span></span><span class="c-yy">-</span><span class="c-wx">土</span><span class="c-wang">旺</span><span class="c-mark"></span></div><div class="ke-line"><span class="c-label">地分：</span><span class="c-gan ke-strong"></span><span class="c-zhi ke-strong"><span class="wx-水">子</span></span><span class="c-shen"></span><span class="c-yong"></span><span class="c-yy">+</span><span class="c-wx">水</span><span class="c-wang">死</span><span class="c-mark"><span class="kong">空</span></span></div><div class="ke-spacer"></div><div>人煞：</div><div>贵煞：月德合、地煞、六丁</div><div>将煞：天喜、华盖、截命灾煞</div><div>地煞：天赦、天乙贵人、桃花</div><div class="ke-spacer"></div><div>五动：<span class="dong-link" data-dong="鬼动" data-dong-cond="方克干">鬼动</span></div><div>五动·天干：<span class="dong-link" data-dong="财动" data-dong-cond="将干克神干">财动</span></div><div>三动：无</div></div><div class="duanke-card"><div class="duanke-head"><span class="duanke-label">断课参考</span><span class="duanke-arrow">▾</span></div></div><div class="duanke-card open"><div class="duanke-head"><span class="duanke-label">断课参考（展开效果）</span><span class="duanke-arrow">▴</span></div><div class="duanke-body"><div>用爻：将神（二阴二阳取将神）</div><div>入式歌：</div><div>· 二土比和迟晚看</div><div>· 水来入火妇难安</div><div>· 土行水上竞庄田</div><div>· 上克下兮从外入</div><div>· 下克上兮向外边</div><div>· 主克客兮容空还</div><div>· 四位相生百事吉</div><div>· 内有刑克忧患缠</div><div>· 子午卯酉吃食言</div><div>· 丙丁旺处为高岭</div><div>· 贵神神祠并宅道</div><div>入式歌·天干：</div><div>· 水来入火妇难安</div><div>格局：</div><div>· 星将反吟：神支冲将支，内外不和、灾祸迅速</div><div>五行聚管：二土一水一火（人元火、神土、将土、方水）：古诀未载，按聚行之势与余行生克参断</div><div>用爻歌诀：</div><div>小吉酒食来合会，婚姻妇女并交易；</div><div>相生五谷物钱文，相克阴谋无不济；</div><div>火金旺处喜相逢，寅木官灾百事凶；</div><div>若临水上竞田园，克者为无旺者是。</div></div></div></div></div>
+<div id="app"><div class="ph">② 点贵人：标题居中（神将歌诀正文左对齐）</div><div style="height:360px;display:flex;align-items:flex-start;justify-content:center"><div class="gejue-dialog" style="position:static;background:none;padding:0"><div class="gejue-card"><div class="gejue-title">贵人</div><div class="gejue-text">天乙贵神喜庆多，投知参谒事皆和；<br>须知接引来成就，旺相相生贵客多。</div></div></div></div><div class="ph">③ 点小吉</div><div style="height:360px;display:flex;align-items:flex-start;justify-content:center"><div class="gejue-dialog" style="position:static;background:none;padding:0"><div class="gejue-card"><div class="gejue-title">小吉</div><div class="gejue-text">小吉酒食来合会，婚姻妇女并交易；<br>相生五谷物钱文，相克阴谋无不济；<br>火金旺处喜相逢，寅木官灾百事凶；<br>若临水上竞田园，克者为无旺者是。</div></div></div></div></div>
+<div id="app"><div class="ph">③b 点天干甲：所主内容（左对齐）</div><div style="height:360px;display:flex;align-items:flex-start;justify-content:center"><div class="gejue-dialog" style="position:static;background:none;padding:0"><div class="gejue-card"><div class="gejue-title">甲</div><div class="gejue-text">甲为天福星，宜行恩施惠，成功赏德，吉庆喜美，婚姻可成，升官发财，喜乐康宁，家长、领导、文字、老翁、荣华富贵，金榜题名，旺相一生禄位清闲，眉清目秀富豪称，品德高尚受尊。</div></div></div></div><div class="ph">④ 点鬼动：标准古诀四行八句</div><div style="height:360px;display:flex;align-items:flex-start;justify-content:center"><div class="gejue-dialog" style="position:static;background:none;padding:0"><div class="gejue-card"><div class="gejue-title">鬼动</div><div class="gejue-text wd-center">鬼动忧灾怪，官亨人出外<br>争讼带他人，乖戾因间外<br>口舌共喧争，冤仇皆损害<br>痊病物仰合，家宅未安泰</div></div></div></div><div class="ph">⑤ 点父母动（三动，无歌诀→所主内容，左对齐）</div><div style="height:360px;display:flex;align-items:flex-start;justify-content:center"><div class="gejue-dialog" style="position:static;background:none;padding:0"><div class="gejue-card"><div class="gejue-title">父母动</div><div class="gejue-text">方生干父母动。文书书信职称可得；问入职、调动、录取、资质、职称等，主有正式文书下来；落空则文书虚、手续迟，须待出空。</div></div></div></div></div>
+</body></html>
