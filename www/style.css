@@ -29,7 +29,10 @@ body{background:var(--bg);color:var(--ink);
 
 /* 分组 */
 .group-bar{display:flex;align-items:center;gap:10px;margin:6px 0 18px}
-.group-scroll{display:flex;gap:10px;overflow-x:auto;flex:1;scrollbar-width:none}
+/* min-width:0 是关键：flex 子项默认 min-width:auto 不肯收缩，会导致 overflow-x:auto 失效、
+   分组过多时把“＋”挤出屏幕并撑乱布局。加 min-width:0 后才能收缩并横向滚动。 */
+.group-scroll{display:flex;gap:10px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
 .group-scroll::-webkit-scrollbar{display:none}
 .group-chip{flex:none;padding:8px 18px;border-radius:20px;border:1px solid #d8d8dc;
   background:#fff;color:#555;font-size:14px;cursor:pointer;white-space:nowrap}

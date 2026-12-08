@@ -116,7 +116,10 @@
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   $('groupAdd').addEventListener('click',()=>{
-    $('groupInput').value=''; openDialog('dialogGroup'); $('groupInput').focus();
+    $('groupInput').value=''; openDialog('dialogGroup');
+    // 与编辑弹窗一致：延迟 focus，避免真机 WebView 上同步 focus 触发软键盘瞬间弹出/布局跳动，
+    // 导致输入框失焦、弹窗被遮罩误关，表现为“点击后无法正常操作”。
+    setTimeout(()=>$('groupInput').focus(),50);
   });
   $('groupConfirm').addEventListener('click',()=>{
     const name=$('groupInput').value.trim();
