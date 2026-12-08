@@ -117,9 +117,9 @@
 
   $('groupAdd').addEventListener('click',()=>{
     $('groupInput').value=''; openDialog('dialogGroup');
-    // 与编辑弹窗一致：延迟 focus，避免真机 WebView 上同步 focus 触发软键盘瞬间弹出/布局跳动，
-    // 导致输入框失焦、弹窗被遮罩误关，表现为“点击后无法正常操作”。
-    setTimeout(()=>$('groupInput').focus(),50);
+    // 不自动 focus：真机 WebView 上 focus 会立即弹出软键盘并 resize 视口，
+    // 导致 position:fixed 的居中弹窗被顶错位（标题裁切、按钮被盖）。
+    // 与数字地分弹窗一致，只弹窗不弹键盘，用户看清后自行点输入框。
   });
   $('groupConfirm').addEventListener('click',()=>{
     const name=$('groupInput').value.trim();
@@ -538,7 +538,8 @@
   }
   function renderQuangong(){
     let html='';
-    QG_LAYOUT.forEach(x=>{ html+=qgCellHtml(x[0],x[1],x[2]); });
+    // QG_LAYOUT 每项为 [地支, 行, 列]；qgCellHtml 参数是 (z, 列, 行)，须传 x[2],x[1]
+    QG_LAYOUT.forEach(x=>{ html+=qgCellHtml(x[0],x[2],x[1]); });
     html+='<div class="qg-note"><div class="qg-note-inner">点击对应【十二宫位】<br>可以切换地分显示</div></div>';
     $('qgGrid').innerHTML=html;
   }
@@ -859,7 +860,7 @@
     editTargetId=r.id;
     $('editQuestionInput').value=r.question||'';
     closeAll(); $('dialogEdit').classList.remove('hidden');
-    setTimeout(()=>$('editQuestionInput').focus(),50);
+    // 不自动 focus：与分组/数字地分弹窗一致，避免软键盘弹出顶错居中弹窗。
   }
   function openDeleteDialog(r){
     deleteTargetId=r.id;

@@ -205,7 +205,7 @@ body{background:var(--bg);color:var(--ink);
 /* 全宫十二宫位面板 */
 .qg-dialog{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;
   background:rgba(0,0,0,.4);padding:0 10px}
-.qg-card{width:100%;max-width:352px;background:#fff;border-radius:14px;padding:12px;
+.qg-card{width:100%;background:#fff;border-radius:14px;padding:12px;
   box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .qg-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,96px);
   border:1px solid #d8d8dc;border-radius:8px;overflow:hidden}
@@ -221,7 +221,10 @@ body{background:var(--bg);color:var(--ink);
 .qg-cell .qg-shen{overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:14px;padding-left:4px}
 .qg-cell .qg-wang{text-align:right}
 .qg-note{grid-column:2/4;grid-row:2/4;display:flex;align-items:center;justify-content:center;
-  text-align:center;padding:8px;color:#333;font-size:13px;line-height:1.9}
+  text-align:center;padding:8px;color:#333;font-size:13px;line-height:1.9;
+  border-right:1px solid #e5e5e8;border-bottom:1px solid #e5e5e8}
+/* 说明区占2×2且本身无边框：其右缘(丑宫左/子宫左)、下缘(酉宫上/戌宫上)原本无人绘制，
+   由 note 自己补出这两条线，恰与相邻格拼接成单线，不会重叠 */
 .qg-note .qg-note-inner{max-width:170px}
 .qg-wang-ok{color:#333}
 .qg-wang-bad{color:var(--red)}
