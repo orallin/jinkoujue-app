@@ -1,6 +1,6 @@
 {
   "appId": "com.jinkoujue.paicheng",
-  "appName": "金口诀排盘",
+  "appName": "花花金口诀",
   "webDir": "public",
   "server": { "androidScheme": "https" },
   "plugins": {}
