@@ -7,8 +7,8 @@ android {
         applicationId "com.jinkoujue.paicheng"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 固定签名：确保每次构建签名一致，可直接覆盖安装并保留数据
+    signingConfigs {
+        jkj {
+            storeFile file('jkj.jks')
+            storePassword 'jkj2026'
+            keyAlias 'jkj'
+            keyPassword 'jkj2026'
+            storeType 'PKCS12'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.jkj
+        }
         release {
+            signingConfig signingConfigs.jkj
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

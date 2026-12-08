@@ -5,19 +5,63 @@
   const ZHI = '子丑寅卯辰巳午未申酉戌亥'.split('');
   const WX = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
 
-  // ---------- 本地存储 ----------
-  const K_GROUPS='jkj_groups_v1', K_RECORDS='jkj_records_v1';
-  function load(key, def){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):def; }catch(e){ return def; } }
-  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){ toast('存储失败'); } }
+  // ---------- 本地存储（原生 Preferences 为主，localStorage 为备） ----------
+  // Android 上 WebView 的 localStorage 属易失性存储，系统空间紧张时可能被回收；
+  // 改用 Capacitor Preferences（原生 SharedPreferences）作为主存储，不受回收影响。
+  // 内存态 groups/records/notes 仍是唯一同步数据源，UI 代码无需改动。
+  const K_GROUPS='jkj_groups_v1', K_RECORDS='jkj_records_v1', K_NOTES='jkj_notes_v1';
+  const ALL_KEYS=[K_GROUPS,K_RECORDS,K_NOTES];
 
-  let groups = load(K_GROUPS, null);
-  if(!Array.isArray(groups) || !groups.length){ groups=[{id:'g_all',name:'全部'}]; save(K_GROUPS, groups); }
-  let records = load(K_RECORDS, []);
-  if(!Array.isArray(records)) records=[];
-  // 记录信息（反馈内容 / 断课内容）：按「时间|占问」为键，换地分不丢
-  const K_NOTES='jkj_notes_v1';
-  let notes = load(K_NOTES, {});
-  if(!notes || typeof notes!=='object') notes={};
+  function lsGet(key){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):null; }catch(e){ return null; } }
+  function lsSet(key,val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+  // 原生异步读写；非原生环境（浏览器预览）优雅回退到 localStorage。
+  function nativeAvailable(){
+    return !!(window.Capacitor && typeof window.Capacitor.nativePromise==='function' && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  }
+  function nativeGet(key){
+    if(!nativeAvailable()) return Promise.resolve(null);
+    return window.Capacitor.nativePromise('Preferences','get',{key:key})
+      .then(r=>{ const v=(r&&r.value!=null)?r.value:null; if(v==null) return null; try{ return JSON.parse(v); }catch(e){ return null; } })
+      .catch(()=>null);
+  }
+  function nativeSet(key,val){
+    if(!nativeAvailable()) return;
+    try{ const p=window.Capacitor.nativePromise('Preferences','set',{key:key,value:JSON.stringify(val)}); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+  }
+
+  // 同步保存：内存已改好，这里只负责落盘。localStorage 立即写（后备），Preferences 异步写（主）。
+  function save(key, val){ lsSet(key,val); nativeSet(key,val); }
+
+  // 内存初值先给默认值，bootstrap 完成后会被真实数据覆盖并重新渲染。
+  let groups=[{id:'g_all',name:'全部'}];
+  let records=[];
+  let notes={};
+
+  // 启动加载：优先读原生 Preferences；若为空则从旧 localStorage 迁移过来。
+  function bootstrap(){
+    return Promise.all(ALL_KEYS.map(k=>nativeGet(k).then(v=>({k,v})))).then(results=>{
+      const got={}; results.forEach(r=>{ got[r.k]=r.v; });
+      return Promise.all(ALL_KEYS.map(k=>{
+        // 原生有值 → 用它并回写 localStorage 保持一致；原生无值 → 取 localStorage 旧数据迁移到原生。
+        if(got[k]!=null){ lsSet(k,got[k]); return Promise.resolve(got[k]); }
+        const legacy=lsGet(k);
+        if(legacy!=null){ if(nativeAvailable()) nativeSet(k,legacy); return Promise.resolve(legacy); }
+        return Promise.resolve(null);
+      })).then(vals=>{
+        const g=vals[0], r=vals[1], n=vals[2];
+        if(Array.isArray(g)&&g.length) groups=g; else { groups=[{id:'g_all',name:'全部'}]; save(K_GROUPS,groups); }
+        if(Array.isArray(r)) records=r; else records=[];
+        if(n&&typeof n==='object'&&!Array.isArray(n)) notes=n; else notes={};
+      });
+    }).catch(()=>{
+      // 任何异常都回退到 localStorage，保证不白屏。
+      const g=lsGet(K_GROUPS), r=lsGet(K_RECORDS), n=lsGet(K_NOTES);
+      if(Array.isArray(g)&&g.length) groups=g;
+      if(Array.isArray(r)) records=r;
+      if(n&&typeof n==='object'&&!Array.isArray(n)) notes=n;
+    });
+  }
 
   // ---------- 运行状态 ----------
   const st = {
@@ -901,6 +945,12 @@
   };
 
   // ---------- 初始化 ----------
-  renderGroups(); setNow();
+  setNow();
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
+  // 数据从原生存储异步加载完成后再渲染分组/档案，避免用默认值闪一下。
+  bootstrap().then(()=>{
+    renderGroups();
+    if(!$('page-archive').classList.contains('hidden')) renderArchive();
+    if(onResultPage()) rerenderResult();
+  });
 })();
