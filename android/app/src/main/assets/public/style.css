@@ -34,11 +34,11 @@ body{background:var(--bg);color:var(--ink);
 .group-scroll{display:flex;gap:10px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;
   -webkit-overflow-scrolling:touch}
 .group-scroll::-webkit-scrollbar{display:none}
-.group-chip{flex:none;padding:8px 18px;border-radius:20px;border:1px solid #d8d8dc;
-  background:#fff;color:#555;font-size:14px;cursor:pointer;white-space:nowrap}
+.group-chip{flex:none;padding:6px 14px;border-radius:14px;border:1px solid #d8d8dc;
+  background:#fff;color:#555;font-size:13px;cursor:pointer;white-space:nowrap}
 .group-chip.on{background:var(--red);border-color:var(--red);color:#fff}
-.group-add{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #d8d8dc;
-  background:#fff;color:#888;font-size:22px;line-height:1;cursor:pointer;display:flex;
+.group-add{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #d8d8dc;
+  background:#fff;color:#888;font-size:19px;line-height:1;cursor:pointer;display:flex;
   align-items:center;justify-content:center}
 
 /* 输入字段 */
@@ -158,15 +158,16 @@ body{background:var(--bg);color:var(--ink);
 .archive-list{display:flex;flex-direction:column;gap:12px}
 /* 档案项：左滑露出编辑/删除 */
 .swipe-item{position:relative;overflow:hidden;border-radius:14px;background:#fff;border:1px solid var(--line)}
-.swipe-actions{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:stretch}
-/* 编辑/删除改图标：height:100% 让背景铺满整条栏高（不再只有文字高度） */
-.swipe-actions button{border:none;color:#fff;width:76px;height:100%;cursor:pointer;
-  display:flex;align-items:center;justify-content:center}
+.swipe-actions{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;
+  justify-content:flex-end;gap:10px;padding-right:10px;background:transparent}
+/* 编辑/删除图标各自包在带色圆角小方块里；按钮区本身不带底色 */
+.swipe-actions button{border:none;color:#fff;width:48px;height:48px;flex:none;border-radius:13px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .swipe-edit{background:#8a8a8f}
 .swipe-del{background:var(--red)}
 .swipe-item .archive-item{position:relative;background:#fff;transform:translateX(0);
   transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y}
-.swipe-item.open .archive-item{transform:translateX(-152px)}
+.swipe-item.open .archive-item{transform:translateX(-116px)}
 .archive-item{background:#fff;border-radius:14px;padding:14px 16px;cursor:pointer}
 .archive-item .ai-title{font-weight:600;font-size:15px;margin-bottom:6px;
   display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.5}
