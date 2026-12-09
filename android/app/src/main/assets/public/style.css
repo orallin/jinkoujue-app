@@ -157,9 +157,11 @@ body{background:var(--bg);color:var(--ink);
 .archive-groups{margin-bottom:16px}
 .archive-list{display:flex;flex-direction:column;gap:12px}
 /* 档案项：左滑露出编辑/删除 */
-.swipe-item{position:relative;overflow:hidden;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.swipe-item{position:relative;overflow:hidden;border-radius:14px;background:#f0f0f0;border:1px solid var(--line)}
+/* 左侧 12px 留白：卡片左移后右缘与编辑方块之间留缝，不再紧贴；
+   按钮区本身透明，只露出 swipe-item 的浅灰底（对齐原生 0xFFF0F0F0）。 */
 .swipe-actions{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;
-  justify-content:flex-end;gap:10px;padding-right:10px;background:transparent}
+  justify-content:flex-end;gap:10px;padding-left:12px;padding-right:10px;background:transparent}
 /* 编辑/删除图标各自包在带色圆角小方块里；按钮区本身不带底色 */
 .swipe-actions button{border:none;color:#fff;width:48px;height:48px;flex:none;border-radius:13px;
   cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
@@ -167,7 +169,7 @@ body{background:var(--bg);color:var(--ink);
 .swipe-del{background:var(--red)}
 .swipe-item .archive-item{position:relative;background:#fff;transform:translateX(0);
   transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y}
-.swipe-item.open .archive-item{transform:translateX(-116px)}
+.swipe-item.open .archive-item{transform:translateX(-128px)}
 .archive-item{background:#fff;border-radius:14px;padding:14px 16px;cursor:pointer}
 .archive-item .ai-title{font-weight:600;font-size:15px;margin-bottom:6px;
   display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.5}
@@ -324,3 +326,47 @@ body{background:var(--bg);color:var(--ink);
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
   background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;
   font-size:14px;z-index:60;white-space:nowrap}
+
+/* ============ 交互柔化：页面/弹窗渐入 + 按钮按压反馈 ============
+   原则：只在元素「出现」时播放一次，用 animation 而非 transition（display:none→block 时
+   transition 不触发）；且不对 JS 用 inline transform 控制的 sheet/卡片加 transform 动画，
+   避免和拖拽手势打架。 */
+@keyframes jkjFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes jkjFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes jkjPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes jkjSheetUp{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
+/* 页面切换：轻淡入 + 微上移，替代硬切 */
+.page:not(.hidden){animation:jkjFadeUp .22s cubic-bezier(.2,.7,.3,1) both}
+/* 蒙版淡入（mask 没有 transform，安全） */
+.sheet-mask:not(.hidden),.ios-dialog:not(.hidden),.gejue-dialog:not(.hidden),.qg-dialog:not(.hidden){animation:jkjFadeIn .18s ease-out both}
+/* 中央对话框只做 opacity+scale，不碰定位 translate（靠 left/top+translate 居中，scale 会覆盖） */
+.dialog:not(.hidden){animation:jkjFadeIn .2s ease-out both}
+.move-group-list,.dialog-input-wrap{animation:jkjFadeUp .24s ease-out both}
+/* 底部 sheet：只在打开瞬间从下方 24px 淡入；JS 拖拽用 inline transform 覆盖，动画结束即失效，不冲突 */
+.sheet:not(.hidden){animation:jkjSheetUp .26s cubic-bezier(.2,.7,.3,1) both}
+/* iOS 风格卡 / 歌诀卡 / 全宫卡：轻微缩放淡入，无定位 transform 冲突 */
+.ios-dlg-card:not(.hidden),.gejue-card,.qg-card{animation:jkjPop .22s cubic-bezier(.2,.8,.3,1) both}
+/* Toast 淡入 */
+.toast:not(.hidden){animation:jkjFadeIn .18s ease-out both}
+/* 按钮按压：轻微缩放 + 透明度，全局柔化生硬的瞬时反馈 */
+.group-chip,.group-add,.tool-chip,.btn-reset,.btn-pai,.choice-chip,.zhi-grid button,
+.dlg-cancel,.dlg-ok,.ios-dlg-btn,.confirm-btn,.today-btn,.tab,.bottom-nav button,
+.move-group-item,.back-ico,.shot-ico,.record-save,.btn-save-group,.clear-btn,.refresh-btn{
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease,
+    transform .14s cubic-bezier(.2,.7,.3,1),opacity .14s ease}
+.group-chip:active,.group-add:active,.tool-chip:active,.btn-reset:active,.btn-pai:active,
+.choice-chip:active,.zhi-grid button:active,.dlg-cancel:active,.dlg-ok:active,
+.ios-dlg-btn:active,.confirm-btn:active,.tab:active,.bottom-nav button:active,
+.move-group-item:active,.back-ico:active,.shot-ico:active,.record-save:active,
+.btn-save-group:active,.clear-btn:active,.refresh-btn:active{
+  transform:scale(.96);opacity:.82}
+/* 尊重系统“减少动画”设置 */
+@media (prefers-reduced-motion:reduce){
+  .page:not(.hidden),.sheet-mask:not(.hidden),.ios-dialog:not(.hidden),.gejue-dialog:not(.hidden),
+  .qg-dialog:not(.hidden),.dialog:not(.hidden),.sheet:not(.hidden),
+  .ios-dlg-card,.gejue-card,.qg-card,.toast:not(.hidden),.move-group-list,.dialog-input-wrap{
+    animation:none}
+  .group-chip,.group-add,.tool-chip,.btn-reset,.btn-pai,.choice-chip,.zhi-grid button,
+  .dlg-cancel,.dlg-ok,.ios-dlg-btn,.confirm-btn,.today-btn,.tab,.bottom-nav button,
+  .move-group-item,.record-save,.btn-save-group{transition:none}
+}

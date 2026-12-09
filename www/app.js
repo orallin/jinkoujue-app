@@ -829,9 +829,9 @@
         }
         if(!horizontal) return;
         if(ev&&ev.cancelable) ev.preventDefault();
-        const base=opened?-116:0;
+        const base=opened?-128:0;
         let t=base+ddx;
-        if(t>0) t=0; if(t<-116) t=-116;
+        if(t>0) t=0; if(t<-128) t=-128;
         front.style.transition='none';
         front.style.transform='translateX('+t+'px)';
         dx=t;
