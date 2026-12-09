@@ -115,11 +115,18 @@
   }
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+  // groupFrom：区分从起课页还是档案页点加号，新增后切到对应的当前分组
+  let groupFrom='tool';
   $('groupAdd').addEventListener('click',()=>{
+    groupFrom='tool';
     $('groupInput').value=''; openDialog('dialogGroup');
     // 不自动 focus：真机 WebView 上 focus 会立即弹出软键盘并 resize 视口，
     // 导致 position:fixed 的居中弹窗被顶错位（标题裁切、按钮被盖）。
     // 与数字地分弹窗一致，只弹窗不弹键盘，用户看清后自行点输入框。
+  });
+  $('archiveGroupAdd').addEventListener('click',()=>{
+    groupFrom='archive';
+    $('groupInput').value=''; openDialog('dialogGroup');
   });
   $('groupConfirm').addEventListener('click',()=>{
     const name=$('groupInput').value.trim();
@@ -128,7 +135,9 @@
     if(groups.some(g=>g.name===name)){ toast('分组已存在'); return; }
     const g={id:'g_'+Date.now(),name:name};
     groups.push(g); save(K_GROUPS,groups);
-    st.groupId=g.id; renderGroups(); closeAll(); toast('已添加分组：'+name);
+    if(groupFrom==='archive'){ st.archiveGroup=g.id; renderArchive(); }
+    else { st.groupId=g.id; renderGroups(); }
+    closeAll(); toast('已添加分组：'+name);
   });
 
   // ---------- 占问栏 ----------
@@ -257,7 +266,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
   }
   $('sheetMask').addEventListener('click',closeAll);
   // 横条下拉收起弹窗（所有底部 sheet 通用）
@@ -572,6 +581,10 @@
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
   function openGejue(title,text,center){
     $('gejueTitle').textContent=title;
+    // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
+    const wx = (title && title.length===1) ? (J.GAN_WX[title]||'') : '';
+    const wxVar = {木:'--wood',火:'--fire',土:'--earth',金:'--metal',水:'--water'};
+    $('gejueTitle').style.color = wx ? 'var('+(wxVar[wx]||'--red')+')' : '';
     $('gejueText').textContent=text;
     $('gejueText').classList.toggle('wd-center',!!center);
     $('dialogGejue').classList.remove('hidden');
@@ -792,11 +805,11 @@
     $('archiveList').innerHTML=list.map(r=>
       '<div class="swipe-item" data-id="'+r.id+'">'+
         '<div class="swipe-actions">'+
-          '<button class="swipe-edit" data-act="edit" aria-label="编辑">编辑</button>'+
-          '<button class="swipe-del" data-act="del" aria-label="删除">删除</button>'+
+          '<button class="swipe-edit" data-act="edit" aria-label="编辑"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'+
+          '<button class="swipe-del" data-act="del" aria-label="删除"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg></button>'+
         '</div>'+
         '<div class="archive-item">'+
-          '<div class="ai-title"><span class="ai-q">'+esc(r.question||'（未填写占问）')+'</span><span class="ai-tag">'+esc(r.gname)+'</span></div>'+
+          '<div class="ai-title"><span class="ai-q">'+esc(r.question||'（未填写占问）')+'</span><button class="ai-tag" data-act="group" aria-label="切换分组">'+esc(r.gname)+' <span class="ai-tag-caret">▾</span></button></div>'+
           '<div class="ai-meta">'+esc(r.time)+' · 地分'+esc(r.difeng)+' · '+esc(r.boundary)+(r.yuejiang?'·'+esc(r.yuejiang):'')+'</div>'+
         '</div>'+
       '</div>').join('');
@@ -854,7 +867,36 @@
         if(b.dataset.act==='edit') openEditDialog(r);
         else openDeleteDialog(r);
       }));
+      // 分组标签：点开「移到分组」弹窗。必须掐断 touch/mouse 冒泡，
+      // 否则 front 的手势监听会把点击当成"打开详情"。
+      const tag=item.querySelector('.ai-tag');
+      if(tag){
+        const stop=e=>e.stopPropagation();
+        tag.addEventListener('touchstart',stop,{passive:true});
+        tag.addEventListener('mousedown',stop);
+        tag.addEventListener('click',e=>{
+          e.stopPropagation();
+          const r=records.find(x=>x.id===item.dataset.id); if(!r) return;
+          opened=false; item.classList.remove('open'); front.style.transform='';
+          openMoveGroup(r);
+        });
+      }
     });
+  }
+  // 移到分组弹窗：列出全部自定义分组，点选后更新该档案 gid/gname
+  let moveTargetId=null;
+  function openMoveGroup(r){
+    moveTargetId=r.id;
+    $('moveGroupList').innerHTML=groups.map(g=>
+      '<button class="move-group-item'+(r.gid===g.id?' on':'')+'" data-gid="'+g.id+'">'+esc(g.name)+(r.gid===g.id?' ✓':'')+'</button>'
+    ).join('');
+    $('moveGroupList').querySelectorAll('.move-group-item').forEach(b=>b.addEventListener('click',()=>{
+      const rec=records.find(x=>x.id===moveTargetId); if(!rec) return;
+      const g=groups.find(x=>x.id===b.dataset.gid); if(!g) return;
+      rec.gid=g.id; rec.gname=g.name; save(K_RECORDS,records);
+      closeAll(); renderArchive(); toast('已移到分组「'+g.name+'」');
+    }));
+    openDialog('dialogMoveGroup');
   }
   function openEditDialog(r){
     editTargetId=r.id;

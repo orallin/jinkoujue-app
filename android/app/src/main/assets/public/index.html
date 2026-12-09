@@ -129,7 +129,10 @@
     <div class="archive-head">
       <span class="archive-count" id="archiveCount"></span>
     </div>
-    <div class="group-scroll archive-groups" id="archiveGroups"></div>
+    <div class="group-bar">
+      <div class="group-scroll archive-groups" id="archiveGroups"></div>
+      <button class="group-add" id="archiveGroupAdd" aria-label="新增分组">＋</button>
+    </div>
     <div id="archiveList" class="archive-list"></div>
   </main>
 
@@ -236,6 +239,15 @@
     <div class="dialog-btns">
       <button class="dlg-cancel" data-close>取消</button>
       <button class="dlg-ok" id="groupConfirm">确定</button>
+    </div>
+  </div>
+
+  <!-- 切换单个档案的分组弹窗 -->
+  <div class="dialog hidden" id="dialogMoveGroup">
+    <h3>移到分组</h3>
+    <div class="move-group-list" id="moveGroupList"></div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
     </div>
   </div>
 
