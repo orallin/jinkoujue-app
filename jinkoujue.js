@@ -267,12 +267,9 @@
     add('灾煞(日支)', hit(ZAI_SHA[SANHE[dy]]));
     JIE_MING[pillars['日'][0]].forEach(d => add('截命灾煞(日干)', hit(d)));
     add('桃花(日支)', hit(TAO_HUA[SANHE[dy]]));
-    add('华盖(日支)', hit(HUA_GAI[SANHE[dy]]));
-    add('将星(日支)', hit(JIANG_XING[SANHE[dy]]));
-    add('破碎(日支)', hit(PO_SUI[dy]));
-    add('天赦(季)', hit(TIAN_SHE[my][1])); // 天赦按支查
-    add('丧车(季)', hit(SANG_CHE[my]));
-    TIAN_YI_GUI[pillars['日'][0]].forEach(d => add('天乙贵人(日干)', hit(d)));
+    // 天赦：完整干支起法（春戊寅/夏甲午/秋戊申/冬甲子），干、支须同时见于课内六字
+    const she = TIAN_SHE[my];
+    if (hit(she[0]).length && hit(she[1]).length) add('天赦(季)', [...hit(she[0]), ...hit(she[1])]);
     const ganMarks = [positions['人元'][0], positions['神干'][0], positions['将干'][0]];
     if (ganMarks.includes('甲')) add('六甲(干)', hit('甲'));
     if (ganMarks.includes('丁')) add('六丁(干)', hit('丁'));
@@ -281,7 +278,7 @@
   function classifyShensha(tokens) {
     const posToWei = {人元:'人煞',神干:'贵煞',神支:'贵煞',将干:'将煞',将支:'将煞',地分:'地煞'};
     const out = {人煞:[],贵煞:[],将煞:[],地煞:[]};
-    const order = ['天赦','天德','月德','天德合','月德合','天医','地医','生气','天乙贵人','六甲','驿马','天马','天喜','将星','华盖','桃花','四丘','地煞','丧门','吊客','病符','死气','飞廉','劫煞','灾煞','五鬼','天罗','地网','地医','破碎','截命灾煞','丧车','六丁'];
+    const order = ['天赦','天德','月德','天德合','月德合','天医','地医','生气','六甲','驿马','天马','天喜','桃花','四丘','地煞','丧门','吊客','病符','死气','飞廉','劫煞','灾煞','五鬼','天罗','地网','地医','截命灾煞','丧车','六丁'];
     Object.keys(tokens).forEach(name => {
       const short = name.split('(')[0];
       tokens[name].forEach(p => {
