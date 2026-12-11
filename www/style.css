@@ -112,6 +112,8 @@ body{background:var(--bg);color:var(--ink);
 /* 可点击的天干（所主内容）：不加下划线 */
 [data-gan]{cursor:pointer}
 [data-gan]:active{opacity:.6}
+/* 神煞可点击：只给手型，不改字号/字重/颜色，也不加下划线 */
+[data-sha]{cursor:pointer}
 /* 断课参考（默认折叠） */
 .duanke-card{background:#fff;border:1px solid var(--line);border-radius:14px;
   margin-bottom:14px;overflow:hidden}
