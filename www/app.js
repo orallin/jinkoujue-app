@@ -617,6 +617,7 @@
       if(text) openGejue(ch,text,false); // 参考三动：左对齐
       return;
     }
+    // 神名点击：弹贵神/将神歌诀（行内其他位置留给四位生克主事）
     const row=e.target.closest && e.target.closest('[data-gj]');
     if(row){
       if(!lastResult) return;
@@ -632,6 +633,16 @@
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
         openGejue(name,text,true); // 神将歌诀居中
       }
+      return;
+    }
+    // 四位点击：弹「人元/贵神/将神/地分生克主事」，只列命中关系
+    const weiEl=e.target.closest && e.target.closest('[data-wei]');
+    if(weiEl){
+      if(!lastResult) return;
+      const wei=weiEl.dataset.wei, w=lastResult.result['旺衰'];
+      const wx={};
+      ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
+      openGejue(WEI_TITLE[wei]||wei+'生克主事',weiShengkeText(wei,wx),false);
       return;
     }
     const dong=e.target.closest && e.target.closest('[data-dong]');
@@ -679,6 +690,51 @@
     '壬':'壬为盗贼：毒药、水灾、伤骨、伤腰、肾病、尿道病、寡妇孤儿、丢失、冤屈、邪淫、奸私、暗昧婚姻、情外有遇。',
     '癸':'癸为积蓄锐气：乞索之物、田宅房屋、斗讼事、水灾伤人、走失四足动物、婚姻斗讼、争婚姻事。'
   };
+  // 四位生克所主：点击人元/贵神/将神/地分，只展示本课命中的关系
+  const WEI_SHENGKE={
+    '人元':[
+      {rel:'人元克神',text:'主伤家长、外人谋害、外来斗打及外来口舌'},
+      {rel:'人元生神',text:'主外求内，外财可得，外来将财物送于我'},
+      {rel:'人元克将',text:'求财不得，常人破财，忧病。将也不是主本身，将阴主妻室'},
+      {rel:'人元生将',text:'内外和顺，人将物来送我，或有人干预我'}
+    ],
+    '贵神':[
+      {rel:'神生人元',text:'主内求外，我求于人，我将财物送于人，寻人必见，在外名扬四海，威振四方'},
+      {rel:'神克人元',text:'主犯上，父子不睦，不得祖业，祖父在外凶伤'},
+      {rel:'神克将',text:'主损家内财产，求财不得反损财'},
+      {rel:'神生将',text:'主夫妻和睦，内外和谐，谋望有成，所谋顺遂，人将财物助我，行人将至'},
+      {rel:'神生方',text:'宛转和合，贵人有怜小人之意，更得贵人之力'},
+      {rel:'神克方',text:'隔手求财虽难得，事主晚成'}
+    ],
+    '将神':[
+      {rel:'将生干',text:'自己将财与别人，内外和畅，父子亲，夫妇别，富贵之兆，百事有成'},
+      {rel:'将克干',text:'喜事重重，求财必得，求名必遂，科举上榜，宣远行'},
+      {rel:'将生方',text:'名日天覆，主家内和美，有人助我，财帛有喜，主亲人分别远行，子孙有名利并至高官'},
+      {rel:'将克方',text:'主伤小口，小口不安，六畜损失，家宅不宁，财帛破散'},
+      {rel:'将克神',text:'主损家长，欠孝顺，财迷心窍'},
+      {rel:'将生神',text:'妻贤子孝，贤妻良母，家中妇女掌权，家财兴旺'}
+    ],
+    '地分':[
+      {rel:'方生将',text:'名日地载，家人和合，喜庆富贵，协顺之兆，婚姻喜美，子孝孙贤，子孙在外成才'},
+      {rel:'方克将',text:'钱财散失，出外损财，先失后得，又主伤妻，人欲出外失财'},
+      {rel:'方生神',text:'内外和合，人广财丰，求事不隔手'},
+      {rel:'方克神',text:'出外损财，因隔位相克，故主下犯上，民告官'}
+    ]
+  };
+  const WEI_TITLE={'人元':'人元生克主事','贵神':'贵神生克主事','将神':'将神生克主事','地分':'地分生克主事'};
+  const WX_SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'};
+  const WX_KE={木:'土',土:'水',水:'火',火:'金',金:'木'};
+  const WEI_ALIAS={'人元':'人元','干':'人元','神':'贵神','贵神':'贵神','将':'将神','将神':'将神','方':'地分','地分':'地分'};
+  function weiShengkeText(wei,wx){
+    const hits=(WEI_SHENGKE[wei]||[]).filter(it=>{
+      const m=it.rel.match(/^(.+?)(生|克)(.+)$/);
+      if(!m) return false;
+      const sub=WEI_ALIAS[m[1]], obj=WEI_ALIAS[m[3]];
+      if(sub!==wei||!wx[sub]||!wx[obj]) return false;
+      return m[2]==='生' ? WX_SHENG[wx[sub]]===wx[obj] : WX_KE[wx[sub]]===wx[obj];
+    }).map(it=>it.rel+'：'+it.text);
+    return hits.length?hits.join('\n'):'本课无命中关系';
+  }
   // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
   const SHENSHA_VERSE=new Set(['飞符','劫煞','五鬼','丧门','天罗','地网','禄倒','马倒']);
   // 课内神煞弹窗文案：有歌诀的列歌诀，其余列「起法/诀/主事」
@@ -733,12 +789,14 @@
     function yySym(v){ return (v==='阳'||v==='+')?'+':'-'; }
     // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
     // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
-    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj){
-      return '<div class="ke-line"'+(gj?' data-gj="'+gj+'"':'')+'>'+
+    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj,wei){
+      // 人元本字是天干，但此行点击归「人元生克主事」，故不挂 data-gan
+      const zhiHtml=(wei==='人元')?wxSpan(zhi,false):wxSpan(zhi);
+      return '<div class="ke-line" data-wei="'+col(wei)+'">'+
         '<span class="c-label">'+col(label+'：')+'</span>'+
         '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
-        '<span class="c-zhi ke-strong">'+wxSpan(zhi)+'</span>'+
-        '<span class="c-shen">'+col(shen)+'</span>'+
+        '<span class="c-zhi ke-strong">'+zhiHtml+'</span>'+
+        '<span class="c-shen"'+(gj?' data-gj="'+col(gj)+'"':'')+'>'+col(shen)+'</span>'+
         '<span class="c-yong">'+(isYong?'<span class="ke-strong">用</span>':'')+'</span>'+
         '<span class="c-yy">'+yySym(yin)+'</span>'+
         '<span class="c-wx">'+col(wxv)+'</span>'+
@@ -757,11 +815,11 @@
       ' / 课内:'+'<span class="kong">'+esc(nw)+'旺</span>'+'</div>');
     L.push('<div class="ke-spacer"></div>');
     // 人元：单字，天干格空；贵神落丑（天乙贵人）显示为「贵人」
-    L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
+    L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元'],null,'人元'));
     const guiShen = f['贵神']['支']==='丑' ? '贵人' : (f['贵神']['全名']||f['贵神']['简称']);
-    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支'],'gui'));
-    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支'],'jiang'));
-    L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
+    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支'],'gui','贵神'));
+    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支'],'jiang','将神'));
+    L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分'],null,'地分'));
     L.push('<div class="ke-spacer"></div>');
     ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
       const vals=r['神煞分位'][wei]||[];
