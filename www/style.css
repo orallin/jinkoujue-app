@@ -214,6 +214,7 @@ body{background:var(--bg);color:var(--ink);
 .gejue-text{font-size:14px;line-height:1.8;color:var(--ink);padding:0 20px 18px;
   white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
 .gejue-text.wd-center{text-align:center}
+.gejue-text .gj-tail{text-align:left}
 .gejue-text .gj-label{color:var(--muted);font-size:13px}
 /* 全宫十二宫位面板 */
 .qg-dialog{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;

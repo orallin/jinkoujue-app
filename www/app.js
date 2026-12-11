@@ -579,14 +579,18 @@
   });
 
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
-  function openGejue(title,text,center){
+  function openGejue(title,text,center,tail){
     $('gejueTitle').textContent=title;
     // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
     const wx = (title && title.length===1) ? (J.GAN_WX[title]||'') : '';
     const wxVar = {木:'--wood',火:'--fire',土:'--earth',金:'--metal',水:'--water'};
     $('gejueTitle').style.color = wx ? 'var('+(wxVar[wx]||'--red')+')' : '';
-    $('gejueText').textContent=text;
-    $('gejueText').classList.toggle('wd-center',!!center);
+    const box=$('gejueText');
+    box.textContent=text;
+    box.classList.toggle('wd-center',!!center);
+    // 有歌诀的神煞：歌诀居中，尾部「主事」段左对齐
+    const old=box.querySelector('.gj-tail'); if(old) old.remove();
+    if(tail){ const d=document.createElement('div'); d.className='gj-tail'; d.textContent=tail; box.appendChild(d); }
     $('dialogGejue').classList.remove('hidden');
   }
   function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
@@ -596,7 +600,14 @@
     const shaEl=e.target.closest && e.target.closest('[data-sha]');
     if(shaEl){
       const name=shaEl.dataset.sha, text=SHENSHA_INFO[name];
-      if(text) openGejue(name,text,false); // 与三动同款弹窗，左对齐
+      if(text){
+        // 有歌诀/顺口溜：歌诀（或「诀」）段居中，起法与主事左对齐；无歌诀仍整体左对齐
+        if(SHENSHA_VERSE.has(name)){
+          const m=text.match(/\n(?:起法|主事)：/);
+          if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+1));
+          else openGejue(name,text,true);
+        } else openGejue(name,text,false);
+      }
       return;
     }
     // 天干点击（比 data-gj 整行更具体，必须先判断）
@@ -668,7 +679,9 @@
     '壬':'壬为盗贼：毒药、水灾、伤骨、伤腰、肾病、尿道病、寡妇孤儿、丢失、冤屈、邪淫、奸私、暗昧婚姻、情外有遇。',
     '癸':'癸为积蓄锐气：乞索之物、田宅房屋、斗讼事、水灾伤人、走失四足动物、婚姻斗讼、争婚姻事。'
   };
-  // 课内神煞弹窗文案：有古诀的先列「诀」，其余列「起法/所主」，与三动同款左对齐弹窗
+  // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
+  const SHENSHA_VERSE=new Set(['飞符','五鬼','丧门','天罗','地网','禄倒','马倒']);
+  // 课内神煞弹窗文案：有歌诀的列歌诀，其余列「起法/诀/主事」
   const SHENSHA_INFO={
     '飞符':"若说飞符日上推，便于甲巳乙辰知\n丁寅丙卯须当起，戊丑己午庚未期\n壬酉辛申癸戌上，其神一干上居之\n倘遇斯辰同一位，居然横祸有危疑\n主事：行人道路凶，损车损财，盗侵人害，横祸危疑",
     '五鬼':"甲己巳午癸未存，乙庚寅卯守黄昏\n丙辛子丑来冲位，丁壬戌亥墓临门\n戊癸忌占申西位，若逢辰土道路区\n主事：主行人路上区，出行大忌，有天灾人祸，车灾伤残，死伤",
