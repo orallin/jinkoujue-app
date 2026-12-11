@@ -66,6 +66,8 @@
   const TIAN_MA = {寅:'午',申:'午',卯:'申',酉:'申',辰:'戌',戌:'戌',巳:'子',亥:'子',午:'寅',子:'寅',未:'辰',丑:'辰'};
   const WU_GUI = {甲:['巳','午'],己:['巳','午'],乙:['寅','卯'],庚:['寅','卯'],丙:['子','丑'],辛:['子','丑'],丁:['戌','亥'],壬:['戌','亥'],戊:['申','酉'],癸:['申','酉']};
   const TIAN_XI = {寅:['戌','亥','子'],卯:['戌','亥','子'],辰:['戌','亥','子'],巳:['丑','寅','卯'],午:['丑','寅','卯'],未:['丑','寅','卯'],申:['辰','巳','午'],酉:['辰','巳','午'],戌:['辰','巳','午'],亥:['未','申','酉'],子:['未','申','酉'],丑:['未','申','酉']};
+  // 月支在季内的位次（孟/仲/季）：决定季组三支中哪一支为真天喜
+  const TIAN_XI_MONTH_INDEX = {寅:0,卯:1,辰:2,巳:0,午:1,未:2,申:0,酉:1,戌:2,亥:0,子:1,丑:2};
   const SI_QIU = {寅:'丑',卯:'丑',辰:'丑',巳:'辰',午:'辰',未:'辰',申:'未',酉:'未',戌:'未',亥:'戌',子:'戌',丑:'戌'};
   const TIAN_YI = {}; ZHI.split('').forEach(m => TIAN_YI[m] = ZHI[(ZHI.indexOf(m)+8)%12]);
   const DA_KONG_WX = {'庚辛申酉':'金','壬癸亥子':'水'};
@@ -252,7 +254,11 @@
     add('天马(月)', hit(TIAN_MA[my]));
     TIAN_DE[my].forEach(d => add('天德(月)', hit(d)));
     add('月德(月)', hit(YUE_DE[SANHE[my]]));
-    TIAN_XI[my].forEach(d => add('天喜(季)', hit(d)));
+    // 天喜真假：月支在季内第几位，就取季组第几位为真，余两支为假
+    const xiGroup = TIAN_XI[my];
+    const xiTrue = xiGroup[TIAN_XI_MONTH_INDEX[my]];
+    add('真天喜(月季)', hit(xiTrue));
+    xiGroup.forEach(d => { if (d !== xiTrue) add('假天喜(月季)', hit(d)); });
     add('丧门(年支)', hit(ZHI[(idxZ(ny)+2)%12]));
     add('吊客(年支)', hit(ZHI[(idxZ(ny)-2+12)%12]));
     add('病符(年支)', hit(ZHI[(idxZ(ny)-1+12)%12]));
@@ -288,7 +294,7 @@
   function classifyShensha(tokens) {
     const posToWei = {人元:'人煞',神干:'贵煞',神支:'贵煞',将干:'将煞',将支:'将煞',地分:'地煞'};
     const out = {人煞:[],贵煞:[],将煞:[],地煞:[]};
-    const order = ['天赦','天德','月德','天德合','月德合','天医','地医','生气','六甲','驿马','天马','天喜','桃花','禄倒','马倒','四丘','地煞','丧门','吊客','病符','死气','飞廉','劫煞','灾煞','五鬼','天罗','地网','地医','截命灾煞','丧车','飞符','六丁'];
+    const order = ['天赦','天德','月德','天德合','月德合','天医','地医','生气','六甲','驿马','天马','真天喜','假天喜','桃花','禄倒','马倒','四丘','地煞','丧门','吊客','病符','死气','飞廉','劫煞','灾煞','五鬼','天罗','地网','地医','截命灾煞','丧车','飞符','六丁'];
     Object.keys(tokens).forEach(name => {
       const short = name.split('(')[0];
       tokens[name].forEach(p => {
@@ -346,8 +352,38 @@
     if (pair(eg,esg,'克') && pair(ef,ejg,'克')) add('合局相克','人元克神干、地分克将干','和中不和、先成后败、先合后散');
     const zi=idxZ(fang), ji=idxZ(jiang), sh_i=idxZ(shen);
     const zhi3 = new Set([fang,jiang,shen]);
-    if (ji===(zi+1)%12 && sh_i===(zi+2)%12) add('进连茹(顺)', fang+'→'+jiang+'→'+shen+'顺连','事体多顺、主将来；迟滞重叠');
-    else if (ji===(zi-1+12)%12 && sh_i===(zi-2+12)%12) add('退连茹(逆)', shen+'→'+jiang+'→'+fang+'逆连','事体多逆、主已往；迟滞牵连');
+    const shun = ji===(zi+1)%12 && sh_i===(zi+2)%12;
+    const ni = ji===(zi-1+12)%12 && sh_i===(zi-2+12)%12;
+    if (shun) add('进连茹(顺)', fang+'→'+jiang+'→'+shen+'顺连','事体多顺、主将来；迟滞重叠');
+    else if (ni) add('退连茹(逆)', shen+'→'+jiang+'→'+fang+'逆连','事体多逆、主已往；迟滞牵连');
+    else {
+      // 三支相连但次序错乱为跛脚连茹（含亥子丑跨界）
+      const idxset = new Set([zi,ji,sh_i]);
+      let contig = false;
+      for (let a=0;a<12;a++){ const s = new Set([a%12,(a+1)%12,(a+2)%12]);
+        if (s.size===idxset.size && [...s].every(x=>idxset.has(x))) { contig=true; break; } }
+      if (contig) add('跛脚连茹', fang+jiang+shen+'三支相连而序乱','事体杂乱、节外生枝；迟滞牵连');
+    }
+    // 三刑：无恩（寅巳申）、持势（丑未戌）、无礼（子卯）、自刑（辰午酉亥）
+    [['寅巳申','无恩之刑(寅巳申)','知恩不报、反目为仇、恩将仇报；血光灾祸、六亲无靠'],
+     ['丑未戌','持势之刑(丑未戌)','仗势欺人、勾心斗角、欺诈官司、上下相压、感情不和']].forEach(([grp,name,note])=>{
+      const seen = grp.split('').filter(x=>zhi3.has(x));
+      if (seen.length>=2) add(name, '课内见'+seen.sort((a,b)=>idxZ(a)-idxZ(b)).join('、')+'相刑', note);
+    });
+    if (zhi3.has('子') && zhi3.has('卯')) add('无礼之刑(子卯)','课内子卯相刑','无理取闹、尊卑不合、六亲反睦、斗讼官司；占婚异性纠缠、占孕损胎');
+    ['辰','午','酉','亥'].forEach(z=>{
+      if ([fang,jiang,shen].filter(x=>x===z).length>=2) add('自刑('+z+')','课内两见'+z,'自我伤害、自欺欺人、抑郁怪癖、意外争执、小事变大');
+    });
+    // 四绝：寅酉金绝、卯申木绝、子巳火绝、午亥水绝
+    [['寅酉','金绝(寅酉)','文书道路伤灾、计划更改、半途而废、劳而无功'],
+     ['卯申','木绝(卯申)','车马道路灾、破财、车伤盗损'],
+     ['子巳','火绝(子巳)','男女情义断绝、惊恐、女子受侵害或失财'],
+     ['午亥','水绝(午亥)','口舌取索、文字斗讼、惊恐不安']].forEach(([pair,name,note])=>{
+      if (zhi3.has(pair[0]) && zhi3.has(pair[1])) add(name, pair+'相见为绝', note);
+    });
+    // 刑狱格（木入土）：辰戌临巳亥、上见木（青龙六合或甲乙木）
+    if (['巳','亥'].some(x=>zhi3.has(x)) && ['辰','戌'].some(x=>zhi3.has(x)) && (['甲','乙'].includes(gan) || e(shen)==='木'))
+      add('刑狱格(木入土)','巳亥见辰戌、上见木','官司牢狱、斗打口舌；见金主斩杀、见火血光、见水水灾、土在上主徒刑；冲破空亡或见天月德为解');
     const up = new Set([jiang,shen]);
     const hasAny = arr => arr.some(x => zhi3.has(x));
     if (fang==='酉' && up.has('寅')) {
