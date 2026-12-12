@@ -639,10 +639,8 @@
     const weiEl=e.target.closest && e.target.closest('[data-wei]');
     if(weiEl){
       if(!lastResult) return;
-      const wei=weiEl.dataset.wei, w=lastResult.result['旺衰'];
-      const wx={};
-      ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
-      openGejue(WEI_TITLE[wei]||wei+'生克主事',weiShengkeText(wei,wx),false);
+      const wei=weiEl.dataset.wei, r=lastResult.result;
+      openGejue(WEI_TITLE[wei]||wei+'生克主事',weiPopupText(wei,r),false);
       return;
     }
     const dong=e.target.closest && e.target.closest('[data-dong]');
@@ -734,6 +732,54 @@
       return m[2]==='生' ? WX_SHENG[wx[sub]]===wx[obj] : WX_KE[wx[sub]]===wx[obj];
     }).map(it=>it.rel+'：'+it.text);
     return hits.length?hits.join('\n'):'本课无命中关系';
+  }
+  // 贵神干支 / 将神干支五行关系：命中才展示
+  const GANZHI_SHENGKE={
+    '干克支':'自我矛盾，压力大，自卑，不自信，自身损财，不是个好项目，自身财运不好',
+    '干生支':'自信，乐天派，贵人多，自身财运好，生财有道，事业顺利，轻而易举',
+    '支克干':'做事积极主动，但是劳累，控制欲强',
+    '支生干':'付出，自信，主动，花钱多，名声好，气馁，消耗',
+    '干支比':'做事磨叽、朋友多、事情平稳、花钱给朋友、五行能量被放大'
+  };
+  // 四位各自关联的三动五动（按动象条件精确匹配，纯文本展示不挂点击）
+  const WEI_DONG_COND={
+    '人元':{'五动':['干克方','神克干','方克干'],'五动天干':['神干克人元'],'三动':['方生干','干生方','干方同气']},
+    '贵神':{'五动':['神克干','神克将','将克神'],'五动天干':['神干克将干','将干克神干','神干克人元'],'三动':[]},
+    '将神':{'五动':['神克将','将克神'],'五动天干':['神干克将干','将干克神干'],'三动':[]},
+    '地分':{'五动':['干克方','方克干'],'五动天干':[],'三动':['方生干','干生方','干方同气']}
+  };
+  function weiGanzhiText(wei,f){
+    if(wei!=='贵神'&&wei!=='将神') return '';
+    const obj=f[wei], gan=obj['干']||(obj['干支']||'').substring(0,1), zhi=obj['支'];
+    const a=J.GAN_WX[gan], b=J.ZHI_WX[zhi];
+    if(!a||!b) return '';
+    let rel='干支比';
+    if(WX_KE[a]===b) rel='干克支';
+    else if(WX_SHENG[a]===b) rel='干生支';
+    else if(WX_KE[b]===a) rel='支克干';
+    else if(WX_SHENG[b]===a) rel='支生干';
+    return rel+'：'+GANZHI_SHENGKE[rel];
+  }
+  function weiDongText(wei,r){
+    const d=r['动象']||{}, parts=[];
+    [['五动','五动'],['五动天干','五动·天干'],['三动','三动']].forEach(([key,label])=>{
+      const allow=(WEI_DONG_COND[wei]||{})[key]||[];
+      const names=(d[key]||[]).filter(x=>{
+        const m=String(x).match(/\(([^)]+)\)/);
+        return m && allow.indexOf(m[1])>=0;
+      }).map(x=>String(x).split('(')[0]);
+      parts.push(label+'：'+(names.length?names.join('、'):'无'));
+    });
+    return parts.join('\n');
+  }
+  function weiPopupText(wei,r){
+    const w=r['旺衰'], wx={};
+    ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
+    const lines=[weiShengkeText(wei,wx)];
+    const gz=weiGanzhiText(wei,r['四位']);
+    if(gz) lines.push('',gz);
+    lines.push('',weiDongText(wei,r));
+    return lines.join('\n');
   }
   // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
   const SHENSHA_VERSE=new Set(['飞符','劫煞','五鬼','丧门','天罗','地网','禄倒','马倒']);
