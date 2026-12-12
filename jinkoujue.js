@@ -648,7 +648,7 @@
     lines.push('');
     lines.push('五动：'+(result['动象']['五动'].map(x=>x.split('(')[0]).join('、')||'无'));
     const wdg = result['动象']['五动天干']||[];
-    if (wdg.length) lines.push('五动·天干：'+wdg.join('、'));
+    if (wdg.length) lines.push('五动(天干)：'+wdg.join('、'));
     lines.push('三动：'+(result['动象']['三动'].map(x=>x.split('(')[0]).join('、')||'无'));
     lines.push('');
     lines.push('── 断课参考 ──');

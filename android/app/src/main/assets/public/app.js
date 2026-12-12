@@ -722,7 +722,7 @@
     };
     L.push(dongLine('五动',r['动象']['五动']));
     const wdg=r['动象']['五动天干']||[];
-    if(wdg.length) L.push(dongLine('五动·天干',wdg));
+    if(wdg.length) L.push(dongLine('五动(天干)',wdg));
     L.push(dongLine('三动',r['动象']['三动']));
     return L.join('');
   }

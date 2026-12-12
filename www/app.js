@@ -762,7 +762,7 @@
   }
   function weiDongText(wei,r){
     const d=r['动象']||{}, parts=[];
-    [['五动','五动'],['五动天干','五动·天干'],['三动','三动']].forEach(([key,label])=>{
+    [['五动','五动'],['五动天干','五动(天干)'],['三动','三动']].forEach(([key,label])=>{
       const allow=(WEI_DONG_COND[wei]||{})[key]||[];
       const names=(d[key]||[]).filter(x=>{
         const m=String(x).match(/\(([^)]+)\)/);
@@ -777,7 +777,7 @@
     ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
     const lines=[weiShengkeText(wei,wx)];
     const gz=weiGanzhiText(wei,r['四位']);
-    if(gz) lines.push('',gz);
+    if(gz) lines.push(gz);
     lines.push('',weiDongText(wei,r));
     return lines.join('\n');
   }
@@ -884,7 +884,7 @@
     };
     L.push(dongLine('五动',r['动象']['五动']));
     const wdg=r['动象']['五动天干']||[];
-    if(wdg.length) L.push(dongLine('五动·天干',wdg));
+    if(wdg.length) L.push(dongLine('五动(天干)',wdg));
     L.push(dongLine('三动',r['动象']['三动']));
     return L.join('');
   }
