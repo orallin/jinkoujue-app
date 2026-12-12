@@ -639,8 +639,8 @@
     const weiEl=e.target.closest && e.target.closest('[data-wei]');
     if(weiEl){
       if(!lastResult) return;
-      const wei=weiEl.dataset.wei, r=lastResult.result;
-      openGejue(WEI_TITLE[wei]||wei+'生克主事',weiPopupText(wei,r),false);
+      const wei=weiEl.dataset.wei, r=lastResult.result, text=weiPopupText(wei,r);
+      if(text) openGejue(WEI_TITLE[wei]||wei+'生克主事',text,false);
       return;
     }
     const dong=e.target.closest && e.target.closest('[data-dong]');
@@ -731,7 +731,7 @@
       if(sub!==wei||!wx[sub]||!wx[obj]) return false;
       return m[2]==='生' ? WX_SHENG[wx[sub]]===wx[obj] : WX_KE[wx[sub]]===wx[obj];
     }).map(it=>it.rel+'：'+it.text);
-    return hits.length?hits.join('\n'):'本课无命中关系';
+    return hits.join('\n');
   }
   // 贵神干支 / 将神干支五行关系：命中才展示
   const GANZHI_SHENGKE={
@@ -775,11 +775,12 @@
   function weiPopupText(wei,r){
     const w=r['旺衰'], wx={};
     ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
-    const lines=[weiShengkeText(wei,wx)];
+    const lines=[], sk=weiShengkeText(wei,wx);
+    if(sk) lines.push(sk);
     const gz=weiGanzhiText(wei,r['四位']);
     if(gz) lines.push(gz);
     const dong=weiDongText(wei,r);
-    if(dong) lines.push('',dong);
+    if(dong) { if(lines.length) lines.push(''); lines.push(dong); }
     return lines.join('\n');
   }
   // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
@@ -837,13 +838,13 @@
     // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
     // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
     function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj,wei){
-      // 人元本字是天干，点它弹天干信息；只有点「人元」二字才弹生克主事
-      const zhiHtml=wxSpan(zhi);
-      return '<div class="ke-line"'+(wei==='人元'?'':' data-wei="'+col(wei)+'"')+'>'+
-        '<span class="c-label"'+(wei==='人元'?' data-wei="'+col(wei)+'"':'')+'>'+col(label+'：')+'</span>'+
+      // 点击分区：标签→生克主事；天干→天干信息；地支/神名→神将歌诀
+      const gzAttr=gj?' data-gj="'+col(gj)+'"':'';
+      return '<div class="ke-line">'+
+        '<span class="c-label" data-wei="'+col(wei)+'">'+col(label+'：')+'</span>'+
         '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
-        '<span class="c-zhi ke-strong">'+zhiHtml+'</span>'+
-        '<span class="c-shen"'+(gj?' data-gj="'+col(gj)+'"':'')+'>'+col(shen)+'</span>'+
+        '<span class="c-zhi ke-strong"'+gzAttr+'>'+wxSpan(zhi)+'</span>'+
+        '<span class="c-shen"'+gzAttr+'>'+col(shen)+'</span>'+
         '<span class="c-yong">'+(isYong?'<span class="ke-strong">用</span>':'')+'</span>'+
         '<span class="c-yy">'+yySym(yin)+'</span>'+
         '<span class="c-wx">'+col(wxv)+'</span>'+

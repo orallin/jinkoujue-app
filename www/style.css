@@ -105,10 +105,9 @@ body{background:var(--bg);color:var(--ink);
 .ke-line .c-mark{text-align:left}
 .ke-spacer{height:8px}
 /* 可点击的贵神/将神/动象：不加下划线 */
-.ke-line[data-wei]{cursor:pointer}
-.ke-line[data-wei]:active{background:var(--red-soft)}
 .c-label[data-wei]{cursor:pointer}
-.c-shen[data-gj]{cursor:pointer}
+.c-zhi[data-gj],.c-shen[data-gj]{cursor:pointer}
+.c-zhi[data-gj]:active,.c-shen[data-gj]:active{opacity:.7}
 .dong-link{cursor:pointer;color:var(--red)}
 .dong-link:active{opacity:.6}
 /* 可点击的天干（所主内容）：不加下划线 */
