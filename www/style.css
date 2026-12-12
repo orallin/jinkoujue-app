@@ -107,6 +107,7 @@ body{background:var(--bg);color:var(--ink);
 /* 可点击的贵神/将神/动象：不加下划线 */
 .ke-line[data-wei]{cursor:pointer}
 .ke-line[data-wei]:active{background:var(--red-soft)}
+.c-label[data-wei]{cursor:pointer}
 .c-shen[data-gj]{cursor:pointer}
 .dong-link{cursor:pointer;color:var(--red)}
 .dong-link:active{opacity:.6}

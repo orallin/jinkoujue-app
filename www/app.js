@@ -768,7 +768,7 @@
         const m=String(x).match(/\(([^)]+)\)/);
         return m && allow.indexOf(m[1])>=0;
       }).map(x=>String(x).split('(')[0]);
-      parts.push(label+'：'+(names.length?names.join('、'):'无'));
+      if(names.length) parts.push(label+'：'+names.join('、'));
     });
     return parts.join('\n');
   }
@@ -778,7 +778,8 @@
     const lines=[weiShengkeText(wei,wx)];
     const gz=weiGanzhiText(wei,r['四位']);
     if(gz) lines.push(gz);
-    lines.push('',weiDongText(wei,r));
+    const dong=weiDongText(wei,r);
+    if(dong) lines.push('',dong);
     return lines.join('\n');
   }
   // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
@@ -836,10 +837,10 @@
     // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
     // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
     function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj,wei){
-      // 人元本字是天干，但此行点击归「人元生克主事」，故不挂 data-gan
-      const zhiHtml=(wei==='人元')?wxSpan(zhi,false):wxSpan(zhi);
-      return '<div class="ke-line" data-wei="'+col(wei)+'">'+
-        '<span class="c-label">'+col(label+'：')+'</span>'+
+      // 人元本字是天干，点它弹天干信息；只有点「人元」二字才弹生克主事
+      const zhiHtml=wxSpan(zhi);
+      return '<div class="ke-line"'+(wei==='人元'?'':' data-wei="'+col(wei)+'"')+'>'+
+        '<span class="c-label"'+(wei==='人元'?' data-wei="'+col(wei)+'"':'')+'>'+col(label+'：')+'</span>'+
         '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
         '<span class="c-zhi ke-strong">'+zhiHtml+'</span>'+
         '<span class="c-shen"'+(gj?' data-gj="'+col(gj)+'"':'')+'>'+col(shen)+'</span>'+
@@ -898,12 +899,13 @@
     const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
     if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
     if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
-    L.push('<div>'+col('格局：')+'</div>');
-    if(r['格局'].length) r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
-    else L.push('<div>'+col('· 无典型格局')+'</div>');
+    if(r['格局'] && r['格局'].length){
+      L.push('<div>'+col('格局：')+'</div>');
+      r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
+    }
     const jg=r['五行聚管'];
-    if(jg) L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
-    else L.push('<div>'+col('五行聚管：古诀未载，按聚行之势与余行生克参断')+'</div>');
+    if(jg && jg['主断'] && jg['主断'].indexOf('古诀未载')<0)
+      L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
     return L.join('');
   }
 

@@ -657,12 +657,13 @@
     const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
     if (mainR.length){ lines.push('入式歌：'); mainR.forEach(x=>lines.push('· '+x['歌诀'])); }
     if (ganR.length){ lines.push('入式歌·天干：'); ganR.forEach(x=>lines.push('· '+x['歌诀'])); }
-    lines.push('格局：');
-    if (result['格局'].length) result['格局'].forEach(g=>lines.push('· '+g['格局']+'：'+g['依据']+'，'+g['主断']));
-    else lines.push('· 无典型格局');
+    if (result['格局'].length){
+      lines.push('格局：');
+      result['格局'].forEach(g=>lines.push('· '+g['格局']+'：'+g['依据']+'，'+g['主断']));
+    }
     const jg=result['五行聚管'];
-    if (jg) lines.push('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断']);
-    else lines.push('五行聚管：古诀未载，按聚行之势与余行生克参断');
+    if (jg && jg['主断'] && jg['主断'].indexOf('古诀未载')<0)
+      lines.push('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断']);
     let gejue='';
     if (yw==='将神') gejue=JIANG_GEJUE[f['将神']['支']]||'';
     else if (yw==='贵神') gejue=GUI_GEJUE[f['贵神']['简称']]||'';
