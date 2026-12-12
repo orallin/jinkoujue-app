@@ -338,11 +338,12 @@
     const e = elOf, sheng = WX_SHENG, ke = WX_KE, out = [];
     const add = (name, basis, note) => out.push({格局:name, 依据:basis, 主断:note});
     const pair = (a,b,rel) => (rel==='生' && sheng[a]===b) || (rel==='克' && ke[a]===b);
-    const esg=e(shenG), ejg=e(jiangG), eg=e(gan), ef=e(fang);
-    if (pair(esg,eg,'生') && pair(ejg,ef,'生')) add('分局相生','神干生人元、将干生地分','一事分二、所趋各异；吉凶两派参旺衰空亡');
-    if (pair(esg,eg,'克') && pair(ejg,ef,'克')) add('分局相克','神干克人元、将干克地分','事一分为二，君子吉小人凶；利求官');
-    if (pair(eg,esg,'生') && pair(ef,ejg,'生')) add('合局相生','人元生神干、地分生将干','两事合一、同心同德，诸事大吉');
-    if (pair(eg,esg,'克') && pair(ef,ejg,'克')) add('合局相克','人元克神干、地分克将干','和中不和、先成后败、先合后散');
+    // 分局/合局只在四位之间：人元干、贵神支、将神支、地分支，星/将不取天干
+    const es=e(shen), ej=e(jiang), eg=e(gan), ef=e(fang);
+    if (pair(es,eg,'生') && pair(ej,ef,'生')) add('分局相生','贵神支生人元、将神支生地分','一事分二、所趋各异；吉凶两派参旺衰空亡');
+    if (pair(es,eg,'克') && pair(ej,ef,'克')) add('分局相克','贵神支克人元、将神支克地分','事一分为二，君子吉小人凶；利求官');
+    if (pair(eg,es,'生') && pair(ef,ej,'生')) add('合局相生','人元生贵神支、地分生将神支','两事合一、同心同德，诸事大吉');
+    if (pair(eg,es,'克') && pair(ef,ej,'克')) add('合局相克','人元克贵神支、地分克将神支','和中不和、先成后败、先合后散');
     const zi=idxZ(fang), ji=idxZ(jiang), sh_i=idxZ(shen);
     const zhi3 = new Set([fang,jiang,shen]);
     if (ji===(zi+1)%12 && sh_i===(zi+2)%12) add('进连茹(顺)', fang+'→'+jiang+'→'+shen+'顺连','事体多顺、主将来；迟滞重叠');
