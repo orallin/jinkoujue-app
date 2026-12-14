@@ -183,10 +183,10 @@
     if(st.mode==='solar'){
       return {
         year:rangeValues(1950,nowY+10,String),
-        month:rangeValues(1,12,String),
-        day:rangeValues(1,daysInMonth(w.y,w.m),String),
-        hour:rangeValues(0,23,String),
-        minute:rangeValues(0,59,String)
+        month:rangeValues(1,12,pad),
+        day:rangeValues(1,daysInMonth(w.y,w.m),pad),
+        hour:rangeValues(0,23,pad),
+        minute:rangeValues(0,59,pad)
       };
     }
     const ms=monthValues(w.y);
@@ -199,7 +199,21 @@
       minute:rangeValues(0,59,String)
     };
   }
-  const WHEEL_ROW=44, WHEEL_PAD=66;
+  const WHEEL_ROW=44;
+  function dayMax(y,m){
+    if(st.mode==='solar') return daysInMonth(y,m);
+    const mo=monthValues(y).find(x=>x.v===m);
+    return mo?mo.count:30;
+  }
+  function markWheel(wrap,v){
+    const items=Array.from(wrap.querySelectorAll('.wheel-item'));
+    const idx=items.findIndex(it=>+it.dataset.v===v);
+    items.forEach((it,i)=>{
+      it.classList.toggle('sel',i===idx);
+      it.classList.toggle('on',i===idx);
+      it.classList.toggle('near',idx>=0&&Math.abs(i-idx)<=1);
+    });
+  }
   function buildWheels(){
     const sets=wheelSets();
     Object.keys(sets).forEach(unit=>{
@@ -207,57 +221,55 @@
       const items=sets[unit], sel=st.wheel[unit];
       let idx=items.findIndex(x=>x.v===sel); if(idx<0) idx=0;
       wrap.innerHTML='<div class="wheel-pad"></div>'+items.map((x,i)=>
-        '<div class="wheel-item'+(Math.abs(i-idx)<=1?' near':'')+(i===idx?' on sel':'')+'" data-i="'+i+'">'+esc(x.label)+'</div>'
+        '<div class="wheel-item'+(Math.abs(i-idx)<=1?' near':'')+(i===idx?' on sel':'')+'" data-v="'+x.v+'">'+esc(x.label)+'</div>'
       ).join('')+'<div class="wheel-pad"></div>';
-      const scroll=wrap._scroll||0;
-      function mark(i){
-        wrap.querySelectorAll('.wheel-item').forEach((it,j)=>{
-          it.classList.toggle('near',Math.abs(j-i)<=1);
-          it.classList.toggle('sel',j===i);
-          it.classList.toggle('on',j===i);
-        });
-      }
-      function pick(i){
-        i=Math.max(0,Math.min(items.length-1,i)); mark(i);
-        const v=items[i].v;
-        if(v===st.wheel[unit]) return;
+      wrap.scrollTop=idx*WHEEL_ROW;
+      wrap.querySelectorAll('.wheel-item').forEach(it=>it.addEventListener('click',()=>{
+        const v=+it.dataset.v;
+        if(v===sel){ markWheel(wrap,v); return; }
         st.wheel[unit]=v;
-        if(unit==='year'){
+        if(unit==='year'&&st.mode==='lunar'){
           const ms=monthValues(v);
-          if(!ms.some(x=>x.v===st.wheel.m)) st.wheel.m=1;
+          if(!ms.some(x=>x.v===st.wheel.m)) st.wheel.m=ms[0]?ms[0].v:1;
         }
-        if(unit==='month'||unit==='year'){
-          if(st.mode==='lunar'){
-            const m=monthValues(st.wheel.y).find(x=>x.v===st.wheel.m);
-            const max=m?m.count:30;
-            if(st.wheel.d>max) st.wheel.d=max;
-          }else if(st.wheel.d>daysInMonth(st.wheel.y,st.wheel.m)) st.wheel.d=daysInMonth(st.wheel.y,st.wheel.m);
-          buildWheels();
-        }
-      }
-      wrap.querySelectorAll('.wheel-item').forEach(it=>it.addEventListener('click',()=>pick(+it.dataset.i)));
+        if(unit==='year'||unit==='month') st.wheel.d=Math.min(st.wheel.d,dayMax(st.wheel.y,st.wheel.m));
+        buildWheels();
+      }));
+      // 滚动监听只绑定一次；回调里实时取当前列，避免闭包保留旧年/月的日列。
       if(!wrap._bound){
         wrap._bound=true;
         let timer=null;
         wrap.addEventListener('scroll',()=>{
           if(timer) clearTimeout(timer);
           timer=setTimeout(()=>{
-            const i=Math.round(wrap.scrollTop/WHEEL_ROW);
-            const itemsNow=(st.mode==='lunar'&&unit==='month')?monthValues(st.wheel.y):null;
-            const max=(unit==='month'&&itemsNow)?itemsNow.length:
-              (unit==='day'?wrap.querySelectorAll('.wheel-item').length:wrap.querySelectorAll('.wheel-item').length);
-            pick(Math.max(0,Math.min(max-1,i)));
+            const cur=wheelSets()[unit];
+            let i=Math.round(wrap.scrollTop/WHEEL_ROW);
+            i=Math.max(0,Math.min(cur.length-1,i));
+            const v=cur[i].v;
+            if(v===st.wheel[unit]){ markWheel(wrap,v); return; }
+            st.wheel[unit]=v;
+            if(unit==='year'&&st.mode==='lunar'){
+              const ms=monthValues(v);
+              if(!ms.some(x=>x.v===st.wheel.m)) st.wheel.m=ms[0]?ms[0].v:1;
+            }
+            if(unit==='year'||unit==='month'){
+              st.wheel.d=Math.min(st.wheel.d,dayMax(st.wheel.y,st.wheel.m));
+              buildWheels();
+            } else {
+              markWheel(wrap,v);
+            }
           },140);
         });
       }
-      const target=idx*WHEEL_ROW;
-      if(scroll!==target) wrap.scrollTop=target;
     });
   }
   function openSheetLocal(id){
     document.querySelectorAll('.sheet').forEach(s=>s.classList.add('hidden'));
     $('sheetMask').classList.remove('hidden');
-    $(id).classList.remove('hidden');
+    const el=$(id);
+    el.style.transition='';
+    el.style.transform='';
+    el.classList.remove('hidden');
   }
   function closeSheetLocal(){
     $('sheetMask').classList.add('hidden');
@@ -272,12 +284,17 @@
     requestAnimationFrame(buildWheels);
   }
   function applyWheel(){
+    const w=st.wheel;
+    if(w.d<1||w.d>dayMax(w.y,w.m)||w.h>23||w.h<0||w.mi>59||w.mi<0){
+      window.JKJToast && window.JKJToast('日期时间不合法');
+      return;
+    }
     let p;
     if(st.mode==='solar'){
-      p={y:st.wheel.y,m:st.wheel.m,d:st.wheel.d,h:st.wheel.h,mi:st.wheel.mi};
+      p={y:w.y,m:w.m,d:w.d,h:w.h,mi:w.mi};
     }else{
-      const s=Lunar.fromYmdHms(st.wheel.y,st.wheel.m,st.wheel.d,st.wheel.h,st.wheel.mi,0).getSolar();
-      p={y:s.getYear(),m:s.getMonth(),d:s.getDay(),h:st.wheel.h,mi:st.wheel.mi};
+      const s=Lunar.fromYmdHms(w.y,w.m,w.d,w.h,w.mi,0).getSolar();
+      p={y:s.getYear(),m:s.getMonth(),d:s.getDay(),h:w.h,mi:w.mi};
     }
     st.sel=p; st.view={y:p.y,m:p.m,d:1,h:0,mi:0};
     renderAll(); closeSheetLocal();
@@ -310,6 +327,14 @@
       const s=$('calDateInput').value.replace(/\D/g,'');
       if(s.length<10){ window.JKJToast && window.JKJToast('请输入年月日时分，如 199003270255'); return; }
       const y=+s.slice(0,4), mo=+s.slice(4,6), d=+s.slice(6,8), h=+s.slice(8,10), mi=+(s.slice(10,12)||0);
+      if(y<1950||y>nowParts().y+10||h>23||mi>59){ window.JKJToast && window.JKJToast('日期时间不合法'); return; }
+      if(st.mode==='solar'){
+        if(mo<1||mo>12||d<1||d>daysInMonth(y,mo)){ window.JKJToast && window.JKJToast('日期不合法'); return; }
+      }else{
+        const ms=monthValues(y);
+        const found=ms.find(x=>x.v===mo);
+        if(!found||d<1||d>found.count){ window.JKJToast && window.JKJToast('农历日期不合法'); return; }
+      }
       st.wheel={y:y,m:mo,d:d,h:h,mi:mi}; st.wheel.jump=(st.wheel.jump||0)+1; buildWheels();
     });
     $('calDateConfirm').addEventListener('click',applyWheel);
