@@ -73,44 +73,78 @@
     return GAN[(start+ZHI.indexOf(zhi))%10]+zhi;
   }
 
+  function infoCard(items,cols){
+    return '<div class="cal-card cal-info-card">'+
+      '<div class="cal-info-grid info-'+cols+'">'+items.map(x=>
+        '<div class="cal-info-item"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(x[1])+'</div></div>'
+      ).join('')+'</div></div>';
+  }
+
   function renderDetail(){
     const s=solarOf(st.sel), l=s.getLunar();
-    const yi=l.getDayYi()||[], ji=l.getDayJi()||[], js=l.getDayJiShen()||[];
+    const yi=l.getDayYi()||[], ji=l.getDayJi()||[];
+    const js=l.getDayJiShen()||[], xs=l.getDayXiongSha()||[];
     const title=l.getMonthInChinese()+'月'+l.getDayInChinese();
     const sub=[l.getHou(),l.getWuHou()].filter(Boolean).join(' ');
+
+    const pillars=[
+      [l.getYearInGanZhi(),'年',l.getYearNaYin()],
+      [l.getMonthInGanZhi(),'月',l.getMonthNaYin()],
+      [l.getDayInGanZhi(),'日',l.getDayNaYin()],
+      [l.getTimeInGanZhi(),'时',l.getTimeNaYin()]
+    ];
+    const pillarCells=pillars.map(x=>'<div class="cal-pillar">'+colorText(x[0])+'<span class="suffix">'+x[1]+'</span></div>').join('');
+    const nayinCells=pillars.map(x=>'<div class="cal-nayin-cell">'+esc(x[2])+'</div>').join('');
+
     const curZhi=ZHI[((st.sel.h+1)/2|0)%12];
-    const hours=ZHI.map(z=>{
-      const g=hourGanzhi(l.getDayGan(),z);
-      return '<div class="cal-hour'+(z===curZhi?' on':'')+'"><div class="h">'+z+'</div><div>'+esc(g)+'</div></div>';
-    }).join('');
-    const info=[
-      ['值神', l.getDayTianShen()+'['+String(l.getDayTianShenType()||'').charAt(0)+']', true],
-      ['冲煞', '冲'+l.getChongShengXiao()+' 煞'+l.getSha(), true],
-      ['星宿', l.getXiu()+l.getZheng()+l.getAnimal(), false],
-      ['建除', l.getZhiXing(), false],
-      ['财神', l.getDayPositionCaiDesc(), false],
-      ['喜神', l.getDayPositionXiDesc(), false],
-      ['福神', l.getDayPositionFuDesc(), false],
-      ['阳贵', l.getDayPositionYangGuiDesc(), false],
-      ['阴贵', l.getDayPositionYinGuiDesc(), false],
-      ['胎神', l.getDayPositionTai(), false],
-      ['彭祖百忌', l.getPengZuGan()+' '+l.getPengZuZhi(), false]
-    ].map(x=>'<div><span class="k">'+x[0]+'：</span><span class="v'+(x[2]?' cal-red':'')+'">'+esc(x[1])+'</span></div>').join('');
+    const curIdx=ZHI.indexOf(curZhi);
+    const hours=Array.from({length:13},(_,i)=>{
+      const z=ZHI[(curIdx-1+i+12)%12];
+      return {g:hourGanzhi(l.getDayGan(),z), z:z, on:i===1};
+    }).map(x=>'<div class="cal-hour-col'+(x.on?' on':'')+'"><span>'+esc(x.g)+'</span><span>'+esc(x.z)+'</span></div>').join('');
+
+    const infoCards=
+      infoCard([
+        ['财神',l.getDayPositionCaiDesc()],
+        ['喜神',l.getDayPositionXiDesc()],
+        ['福神',l.getDayPositionFuDesc()],
+        ['阳贵',l.getDayPositionYangGuiDesc()],
+        ['阴贵',l.getDayPositionYinGuiDesc()]
+      ],5)+
+      infoCard([
+        ['值神',l.getDayTianShen()+'['+String(l.getDayTianShenType()||'').charAt(0)+']'],
+        ['冲煞','冲'+l.getChongShengXiao()+' 煞'+l.getSha()],
+        ['星宿',l.getXiu()+l.getZheng()+l.getAnimal()],
+        ['建除',l.getZhiXing()]
+      ],4)+
+      infoCard([
+        ['胎神',l.getDayPositionTai()],
+        ['彭祖百忌',l.getPengZuGan()+' '+l.getPengZuZhi()]
+      ],2);
+
     $('calDetail').innerHTML=
       '<div class="cal-summary">'+
         '<div class="cs-title">'+esc(title)+'</div>'+
         '<div class="cs-sub">'+esc(sub)+'</div>'+
-        '<div class="cal-pillars">'+colorText(l.getYearInGanZhi())+'年 '+colorText(l.getMonthInGanZhi())+'月 '+
-          colorText(l.getDayInGanZhi())+'日 '+colorText(l.getTimeInGanZhi())+'时</div>'+
-        '<div class="cal-nayin">'+esc([l.getYearNaYin(),l.getMonthNaYin(),l.getDayNaYin(),l.getTimeNaYin()].filter(Boolean).join(' '))+'</div>'+
+        '<div class="cal-pillar-grid">'+pillarCells+'</div>'+
+        '<div class="cal-nayin-grid">'+nayinCells+'</div>'+
       '</div>'+
       '<div class="cal-card">'+
-        '<div class="cal-yj-row"><span class="cal-yj-tag yi">宜</span><div class="cal-yj-body">'+esc(yi.join(' '))+
-          (js.length?'<div><span class="lbl">吉神</span>'+esc(js.join(' '))+'</div>':'')+'</div></div>'+
-        '<div class="cal-yj-row"><span class="cal-yj-tag ji">忌</span><div class="cal-yj-body">'+esc(ji.join(' '))+'</div></div>'+
+        '<div class="cal-yj-row"><span class="cal-yj-tag yi">宜</span><div class="cal-yj-body">'+
+          esc(yi.join(' '))+
+          (js.length?'<div class="cal-yj-extra"><span class="lbl">吉神</span><span>'+esc(js.join(' '))+'</span></div>':'')+
+        '</div></div>'+
+        '<div class="cal-yj-divider"></div>'+
+        '<div class="cal-yj-row"><span class="cal-yj-tag ji">忌</span><div class="cal-yj-body">'+
+          esc(ji.join(' '))+
+          (xs.length?'<div class="cal-yj-extra"><span class="lbl">凶煞</span><span>'+esc(xs.join(' '))+'</span></div>':'')+
+        '</div></div>'+
       '</div>'+
-      '<div class="cal-card"><div class="cal-hours">'+hours+'</div></div>'+
-      '<div class="cal-card"><div class="cal-info-grid">'+info+'</div></div>';
+      '<div class="cal-card cal-hours-card"><div class="cal-hours">'+
+        '<div class="cal-hour-label"><span>时</span><span>辰</span></div>'+
+        '<div class="cal-hour-strip">'+hours+'</div>'+
+      '</div></div>'+
+      infoCards;
   }
 
   function renderAll(){ renderHeader(); renderGrid(); renderDetail(); }
