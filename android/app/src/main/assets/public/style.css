@@ -278,9 +278,9 @@ body{background:var(--bg);color:var(--ink);
 .cal-summary .cs-title{font-size:28px;font-weight:700;letter-spacing:1px}
 .cal-summary .cs-sub{color:#777;font-size:13px;margin-top:6px}
 .cal-pillar-grid,.cal-nayin-grid{display:grid;grid-template-columns:repeat(4,max-content);gap:0 12px;margin-top:8px}
-.cal-pillar,.cal-nayin-cell{font-size:16px;font-weight:600;white-space:nowrap;color:var(--ink)}
-.cal-pillar .suffix{margin-left:1px;color:var(--ink)}
-.cal-nayin-grid{margin-top:4px;font-weight:500}
+.cal-pillar,.cal-nayin-cell{font-size:16px;font-weight:400;white-space:nowrap;color:var(--ink)}
+.cal-pillar .suffix{margin-left:3px;color:var(--ink)}
+.cal-nayin-grid{margin-top:4px;font-weight:400}
 .cal-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .cal-yj-row{display:flex;gap:10px;align-items:flex-start}
 .cal-yj-tag{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;

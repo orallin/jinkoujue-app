@@ -76,7 +76,7 @@
   function infoCard(items,cols){
     return '<div class="cal-card cal-info-card">'+
       '<div class="cal-info-grid info-'+cols+'">'+items.map(x=>
-        '<div class="cal-info-item"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(x[1])+'</div></div>'
+        '<div class="cal-info-item"><div class="k">'+esc(x[0])+'</div><div class="v">'+esc(x[1]).replace(/\n/g,'<br>')+'</div></div>'
       ).join('')+'</div></div>';
   }
 
@@ -119,7 +119,7 @@
       ],4)+
       infoCard([
         ['胎神',l.getDayPositionTai()],
-        ['彭祖百忌',l.getPengZuGan()+' '+l.getPengZuZhi()]
+        ['彭祖百忌',l.getPengZuGan()+'\n'+l.getPengZuZhi()]
       ],2);
 
     $('calDetail').innerHTML=
