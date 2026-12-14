@@ -101,7 +101,7 @@
     const hours=Array.from({length:13},(_,i)=>{
       const z=ZHI[(curIdx-1+i+12)%12];
       return {g:hourGanzhi(l.getDayGan(),z), z:z, on:i===1};
-    }).map(x=>'<div class="cal-hour-col'+(x.on?' on':'')+'"><span>'+esc(x.g)+'</span><span>'+esc(x.z)+'</span></div>').join('');
+    }).map(x=>'<div class="cal-hour-col'+(x.on?' on':'')+'"><span>'+esc(x.g.charAt(0))+'</span><span>'+esc(x.z)+'</span></div>').join('');
 
     const infoCards=
       infoCard([
@@ -125,9 +125,9 @@
     $('calDetail').innerHTML=
       '<div class="cal-summary">'+
         '<div class="cs-title">'+esc(title)+'</div>'+
-        '<div class="cs-sub">'+esc(sub)+'</div>'+
         '<div class="cal-pillar-grid">'+pillarCells+'</div>'+
         '<div class="cal-nayin-grid">'+nayinCells+'</div>'+
+        '<div class="cs-sub">'+esc(sub)+'</div>'+
       '</div>'+
       '<div class="cal-card">'+
         '<div class="cal-yj-row"><span class="cal-yj-tag yi">宜</span><div class="cal-yj-body">'+
