@@ -216,6 +216,8 @@ body{background:var(--bg);color:var(--ink);
   white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
 .gejue-text.wd-center{text-align:center}
 .gejue-text .gj-tail{text-align:left}
+.rushi-line{cursor:pointer}
+.rushi-line:active{opacity:.7}
 .gejue-text .gj-label{color:var(--muted);font-size:13px}
 /* 全宫十二宫位面板 */
 .qg-dialog{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;
@@ -243,6 +245,56 @@ body{background:var(--bg);color:var(--ink);
 .qg-note .qg-note-inner{max-width:170px}
 .qg-wang-ok{color:#333}
 .qg-wang-bad{color:var(--red)}
+
+/* 日历页 */
+.calendar-page{padding-left:14px;padding-right:14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 16px}
+.cal-title{border:none;background:none;padding:0;display:flex;align-items:center;gap:6px;
+  color:var(--ink);font-size:24px;font-weight:700;cursor:pointer}
+.cal-caret{font-size:18px;color:#777;line-height:1}
+.cal-head-actions{display:flex;align-items:center;gap:8px}
+.cal-today{border:1px solid var(--red);background:var(--red-soft);color:var(--red);
+  width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:700;cursor:pointer}
+.cal-arrow{border:none;background:var(--red);color:#fff;width:32px;height:32px;border-radius:50%;
+  font-size:24px;line-height:1;cursor:pointer;padding:0 0 2px}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;
+  color:#333;font-size:14px;font-weight:600;margin-bottom:6px}
+.cal-week .wk{color:var(--red)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px 0;background:#fff;
+  border:1px solid var(--line);border-radius:14px;padding:8px 2px 7px;margin-bottom:14px}
+.cal-cell{min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:none;background:none;padding:2px 0;cursor:pointer;color:var(--ink);line-height:1.15}
+.cal-cell .d{font-size:18px;font-weight:600}
+.cal-cell .l{font-size:11px;color:#777;margin-top:2px;white-space:nowrap}
+.cal-cell .g{font-size:10px;color:#a2a2a7;margin-top:1px}
+.cal-cell.wk .d,.cal-cell.wk .l{color:var(--red)}
+.cal-cell.other{opacity:.38}
+.cal-cell.sel{background:var(--red);border-radius:9px}
+.cal-cell.sel .d,.cal-cell.sel .l,.cal-cell.sel .g{color:#fff}
+.cal-cell .dot{width:4px;height:4px;border-radius:50%;background:#2f9e44;margin-top:2px}
+.cal-detail{padding-bottom:10px}
+.cal-summary{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cal-summary .cs-title{font-size:28px;font-weight:700;letter-spacing:1px}
+.cal-summary .cs-sub{color:#555;font-size:13px;margin-top:3px}
+.cal-pillars{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:16px;font-weight:600}
+.cal-nayin{color:#777;font-size:13px;margin-top:7px}
+.cal-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.cal-yj-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.cal-yj-tag{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;font-weight:700}
+.cal-yj-tag.yi{background:var(--red)} .cal-yj-tag.ji{background:#222}
+.cal-yj-body{font-size:14px;line-height:1.8;word-break:break-all}
+.cal-yj-body .lbl{color:#777;margin-right:5px}
+.cal-hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 0 2px}
+.cal-hours::-webkit-scrollbar{display:none}
+.cal-hour{flex:none;border:1px solid var(--line);background:#fafafa;border-radius:8px;
+  min-width:42px;padding:5px 4px;text-align:center;font-size:12px;color:#555}
+.cal-hour.on{background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:700}
+.cal-hour .h{font-size:13px;font-weight:700}
+.cal-info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px 12px;font-size:13px}
+.cal-info-grid .k{color:#999;margin-right:5px}
+.cal-info-grid .v{color:#333}
+.cal-red{color:var(--red)}
 
 /* 占位页 */
 .placeholder{text-align:center;color:#9a9aa0;padding:120px 20px;font-size:22px}

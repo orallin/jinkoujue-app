@@ -96,13 +96,22 @@
 
   // ---------- 页面导航 ----------
   function showPage(name){
-    ['tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
+    ['calendar','tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
     document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
     $('bottomNav').style.display = name==='result' ? 'none' : '';
-    $('topbar').style.display = name==='result' ? 'none' : '';
+    $('topbar').style.display = (name==='result'||name==='calendar') ? 'none' : '';
     if(name==='archive') renderArchive();
+    if(name==='calendar' && window.JKJCalendar) window.JKJCalendar.onShow();
   }
-  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+  let toolNavTapAt=0;
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.page==='tool'){
+      const now=Date.now();
+      if(now-toolNavTapAt<450){ toolNavTapAt=0; resetFormToInitial(true); return; }
+      toolNavTapAt=now;
+    }
+    showPage(b.dataset.page);
+  }));
 
   // ---------- 分组 ----------
   function renderGroups(){
@@ -266,7 +275,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
   }
   $('sheetMask').addEventListener('click',closeAll);
   // 横条下拉收起弹窗（所有底部 sheet 通用）
@@ -395,15 +404,22 @@
     closeAll();
   }));
 
-  // ---------- 重置 ----------
-  $('resetBtn').addEventListener('click',()=>{
+  // ---------- 重置：双击底部「起课」也走这里，状态等同首次打开 APP ----------
+  function resetFormToInitial(showToast){
     st.question=''; st.difeng='子'; st.boundary='jie'; st.yuejiang='';
     st.daynight='maoyou'; st.benming=''; st.gender='';
     $('question').value=''; $('qCount').textContent='0';
-    $('difengVal').textContent='子'; $('jiangVal').textContent='中气';
-    $('daynightVal').textContent='卯酉'; $('benmingVal').textContent='空'; $('genderVal').textContent='空';
-    setNow(); toast('已重置');
-  });
+    $('difengVal').textContent='子'; $('difengCurrent').textContent='子';
+    $('jiangVal').textContent='节气'; $('jiangCurrent').textContent='节气';
+    $('daynightVal').textContent='卯酉'; $('daynightCurrent').textContent='卯酉';
+    $('benmingVal').textContent='空'; $('benmingCurrent').textContent='空';
+    $('genderVal').textContent='空'; $('genderCurrent').textContent='空';
+    $('numberInput').value='';
+    closeAll();
+    setNow();
+    if(showToast) toast('已重置');
+  }
+  $('resetBtn').addEventListener('click',()=>resetFormToInitial(true));
 
   // ---------- 排盘 ----------
   function daytimeParam(){
@@ -579,19 +595,37 @@
   });
 
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
-  function openGejue(title,text,center){
+  function openGejue(title,text,center,tail){
     $('gejueTitle').textContent=title;
     // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
     const wx = (title && title.length===1) ? (J.GAN_WX[title]||'') : '';
     const wxVar = {木:'--wood',火:'--fire',土:'--earth',金:'--metal',水:'--water'};
     $('gejueTitle').style.color = wx ? 'var('+(wxVar[wx]||'--red')+')' : '';
-    $('gejueText').textContent=text;
-    $('gejueText').classList.toggle('wd-center',!!center);
+    const box=$('gejueText');
+    box.textContent=text;
+    box.classList.toggle('wd-center',!!center);
+    // 有歌诀的神煞：歌诀居中，尾部「主事」段左对齐
+    const old=box.querySelector('.gj-tail'); if(old) old.remove();
+    if(tail){ const d=document.createElement('div'); d.className='gj-tail'; d.textContent=tail; box.appendChild(d); }
     $('dialogGejue').classList.remove('hidden');
   }
   function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
   $('dialogGejue').addEventListener('click',e=>{ if(e.target===$('dialogGejue')) closeGejue(); });
   $('resultKe').addEventListener('click',e=>{
+    // 神煞点击：只加 data 属性、不加样式类，字体/颜色与原来完全一致
+    const shaEl=e.target.closest && e.target.closest('[data-sha]');
+    if(shaEl){
+      const name=shaEl.dataset.sha, text=SHENSHA_INFO[name];
+      if(text){
+        // 有歌诀/顺口溜：歌诀（或「诀」）段居中，起法与主事左对齐；无歌诀仍整体左对齐
+        if(SHENSHA_VERSE.has(name)){
+          const m=text.match(/\n(?:起法|主事)：/);
+          if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+1));
+          else openGejue(name,text,true);
+        } else openGejue(name,text,false);
+      }
+      return;
+    }
     // 天干点击（比 data-gj 整行更具体，必须先判断）
     const ganEl=e.target.closest && e.target.closest('[data-gan]');
     if(ganEl){
@@ -599,6 +633,7 @@
       if(text) openGejue(ch,text,false); // 参考三动：左对齐
       return;
     }
+    // 神名点击：弹贵神/将神歌诀（行内其他位置留给四位生克主事）
     const row=e.target.closest && e.target.closest('[data-gj]');
     if(row){
       if(!lastResult) return;
@@ -616,6 +651,14 @@
       }
       return;
     }
+    // 四位点击：弹「人元/贵神/将神/地分生克主事」，只列命中关系
+    const weiEl=e.target.closest && e.target.closest('[data-wei]');
+    if(weiEl){
+      if(!lastResult) return;
+      const wei=weiEl.dataset.wei, r=lastResult.result, text=weiPopupText(wei,r);
+      if(text) openGejue(WEI_TITLE[wei]||wei+'生克主事',text,false);
+      return;
+    }
     const dong=e.target.closest && e.target.closest('[data-dong]');
     if(dong){
       const name=dong.dataset.dong, info=DONG_INFO[name];
@@ -623,6 +666,22 @@
       const isWuDong=['妻动','官动','贼动','财动','鬼动'].indexOf(name)>=0;
       openGejue(name,info.full,isWuDong);
     }
+  });
+
+  // 断课参考·入式歌点击：弹「歌诀／解曰／白话」三段
+  function openRushi(name){
+    if(!lastResult) return;
+    const list=lastResult.result['入式歌']||[];
+    const hit=list.find(x=>x['歌诀']===name);
+    if(!hit) return;
+    const jie=hit['解曰']||'', bai=hit['白话']||'';
+    if(!jie && !bai) return;
+    const text=(jie?'解曰：'+jie:'')+(jie&&bai?'\n\n':'')+(bai?'白话：'+bai:'');
+    openGejue(name,text,false);
+  }
+  $('duankeBody').addEventListener('click',e=>{
+    const el=e.target.closest && e.target.closest('[data-rushi]');
+    if(el){ openRushi(el.dataset.rushi); }
   });
 
   // ---------- 课式渲染（干支五行着色，断课参考纯文本） ----------
@@ -661,6 +720,141 @@
     '壬':'壬为盗贼：毒药、水灾、伤骨、伤腰、肾病、尿道病、寡妇孤儿、丢失、冤屈、邪淫、奸私、暗昧婚姻、情外有遇。',
     '癸':'癸为积蓄锐气：乞索之物、田宅房屋、斗讼事、水灾伤人、走失四足动物、婚姻斗讼、争婚姻事。'
   };
+  // 四位生克所主：点击人元/贵神/将神/地分，只展示本课命中的关系
+  const WEI_SHENGKE={
+    '人元':[
+      {rel:'人元克神',text:'主伤家长、外人谋害、外来斗打及外来口舌'},
+      {rel:'人元生神',text:'主外求内，外财可得，外来将财物送于我'},
+      {rel:'人元克将',text:'求财不得，常人破财，忧病。将也不是主本身，将阴主妻室'},
+      {rel:'人元生将',text:'内外和顺，人将物来送我，或有人干预我'}
+    ],
+    '贵神':[
+      {rel:'神生干',text:'主内求外，我求于人，我将财物送于人，寻人必见，在外名扬四海，威振四方'},
+      {rel:'神克干',text:'主犯上，父子不睦，不得祖业，祖父在外凶伤'},
+      {rel:'神克将',text:'主损家内财产，求财不得反损财'},
+      {rel:'神生将',text:'主夫妻和睦，内外和谐，谋望有成，所谋顺遂，人将财物助我，行人将至'},
+      {rel:'神生方',text:'宛转和合，贵人有怜小人之意，更得贵人之力'},
+      {rel:'神克方',text:'隔手求财虽难得，事主晚成'}
+    ],
+    '将神':[
+      {rel:'将生干',text:'自己将财与别人，内外和畅，父子亲，夫妇别，富贵之兆，百事有成'},
+      {rel:'将克干',text:'喜事重重，求财必得，求名必遂，科举上榜，宣远行'},
+      {rel:'将生方',text:'名日天覆，主家内和美，有人助我，财帛有喜，主亲人分别远行，子孙有名利并至高官'},
+      {rel:'将克方',text:'主伤小口，小口不安，六畜损失，家宅不宁，财帛破散'},
+      {rel:'将克神',text:'主损家长，欠孝顺，财迷心窍'},
+      {rel:'将生神',text:'妻贤子孝，贤妻良母，家中妇女掌权，家财兴旺'}
+    ],
+    '地分':[
+      {rel:'方生将',text:'名日地载，家人和合，喜庆富贵，协顺之兆，婚姻喜美，子孝孙贤，子孙在外成才'},
+      {rel:'方克将',text:'钱财散失，出外损财，先失后得，又主伤妻，人欲出外失财'},
+      {rel:'方生神',text:'内外和合，人广财丰，求事不隔手'},
+      {rel:'方克神',text:'出外损财，因隔位相克，故主下犯上，民告官'}
+    ]
+  };
+  const WEI_TITLE={'人元':'人元生克主事','贵神':'贵神生克主事','将神':'将神生克主事','地分':'地分生克主事'};
+  const WX_SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'};
+  const WX_KE={木:'土',土:'水',水:'火',火:'金',金:'木'};
+  const WEI_ALIAS={'人元':'人元','干':'人元','神':'贵神','贵神':'贵神','将':'将神','将神':'将神','方':'地分','地分':'地分'};
+  function weiShengkeText(wei,wx){
+    const hits=(WEI_SHENGKE[wei]||[]).filter(it=>{
+      const m=it.rel.match(/^(.+?)(生|克)(.+)$/);
+      if(!m) return false;
+      const sub=WEI_ALIAS[m[1]], obj=WEI_ALIAS[m[3]];
+      if(sub!==wei||!wx[sub]||!wx[obj]) return false;
+      return m[2]==='生' ? WX_SHENG[wx[sub]]===wx[obj] : WX_KE[wx[sub]]===wx[obj];
+    }).map(it=>it.rel+'：'+it.text);
+    return hits.join('\n');
+  }
+  // 贵神干支 / 将神干支五行关系：命中才展示
+  const GANZHI_SHENGKE={
+    '干克支':'自我矛盾，压力大，自卑，不自信，自身损财，不是个好项目，自身财运不好',
+    '干生支':'自信，乐天派，贵人多，自身财运好，生财有道，事业顺利，轻而易举',
+    '支克干':'做事积极主动，但是劳累，控制欲强',
+    '支生干':'付出，自信，主动，花钱多，名声好，气馁，消耗',
+    '干支比':'做事磨叽、朋友多、事情平稳、花钱给朋友、五行能量被放大'
+  };
+  // 四位各自关联的三动五动（按动象条件精确匹配，纯文本展示不挂点击）
+  const WEI_DONG_COND={
+    '人元':{'五动':['干克方','神克干','方克干'],'五动天干':['神干克人元'],'三动':['方生干','干生方','干方同气']},
+    '贵神':{'五动':['神克干','神克将','将克神'],'五动天干':['神干克将干','将干克神干','神干克人元'],'三动':[]},
+    '将神':{'五动':['神克将','将克神'],'五动天干':['神干克将干','将干克神干'],'三动':[]},
+    '地分':{'五动':['干克方','方克干'],'五动天干':[],'三动':['方生干','干生方','干方同气']}
+  };
+  function weiGanzhiText(wei,f){
+    if(wei!=='贵神'&&wei!=='将神') return '';
+    const obj=f[wei], gan=obj['干']||(obj['干支']||'').substring(0,1), zhi=obj['支'];
+    const a=J.GAN_WX[gan], b=J.ZHI_WX[zhi];
+    if(!a||!b) return '';
+    let rel='干支比';
+    if(WX_KE[a]===b) rel='干克支';
+    else if(WX_SHENG[a]===b) rel='干生支';
+    else if(WX_KE[b]===a) rel='支克干';
+    else if(WX_SHENG[b]===a) rel='支生干';
+    return rel+'：'+GANZHI_SHENGKE[rel];
+  }
+  function weiDongText(wei,r){
+    const d=r['动象']||{}, parts=[];
+    [['五动','五动'],['五动天干','五动(天干)'],['三动','三动']].forEach(([key,label])=>{
+      const allow=(WEI_DONG_COND[wei]||{})[key]||[];
+      const names=(d[key]||[]).filter(x=>{
+        const m=String(x).match(/\(([^)]+)\)/);
+        return m && allow.indexOf(m[1])>=0;
+      }).map(x=>String(x).split('(')[0]);
+      if(names.length) parts.push(label+'：'+names.join('、'));
+    });
+    return parts.join('\n');
+  }
+  function weiPopupText(wei,r){
+    const w=r['旺衰'], wx={};
+    ['人元','贵神','将神','地分'].forEach(k=>wx[k]=w[k]['五行']);
+    const lines=[], sk=weiShengkeText(wei,wx);
+    if(sk) lines.push(sk);
+    const gz=weiGanzhiText(wei,r['四位']);
+    if(gz) lines.push(gz);
+    const dong=weiDongText(wei,r);
+    if(dong) { if(lines.length) lines.push(''); lines.push(dong); }
+    return lines.join('\n');
+  }
+  // 有歌诀/顺口溜的神煞：歌诀段居中，「起法」「主事」段左对齐
+  const SHENSHA_VERSE=new Set(['飞符','劫煞','五鬼','丧门','天罗','地网','禄倒','马倒']);
+  // 课内神煞弹窗文案：有歌诀的列歌诀，其余列「起法/诀/主事」
+  const SHENSHA_INFO={
+    '飞符':"若说飞符日上推，便于甲巳乙辰知\n丁寅丙卯须当起，戊丑己午庚未期\n壬酉辛申癸戌上，其神一干上居之\n倘遇斯辰同一位，居然横祸有危疑\n主事：行人道路凶，损车损财，盗侵人害，横祸危疑",
+    '五鬼':"甲己巳午癸未存，乙庚寅卯守黄昏\n丙辛子丑来冲位，丁壬戌亥墓临门\n戊癸忌占申西位，若逢辰土道路区\n主事：主出行办事损财、损车、车祸等，逢月建旺相主凶恶之神，须以君子问之为吉，小人问之则祸",
+    '丧门':"正五九当未，二六十辰推\n三七十一丑，四八腊戌知\n主事：死丧、孝服、病灾；看临何位定内外孝，占病不宜",
+    '天罗':"日前一辰为天罗，对冲地网更无他\n若加年月日辰上，囚讼灾殃病必多\n主事：牢狱官司、失物难还、行人不通；冲破则通",
+    '地网':"日前一辰为天罗，对冲地网更无他\n若加年月日辰上，囚讼灾殃病必多\n主事：牢狱官司、失物难还、行人不通；冲破则通",
+    '天旋':"起法（支组法）：课内外戌、亥两支同现即天旋（天罗），居西北乾位天门，六阴之终\n主事：迷惑、晕头转向、出行难归、是非纠缠；用爻临之尤验，逢冲破空则解\n注：与「日前一辰」起例法并存，断课须声明口径，勿混算成一条",
+    '地结':"起法（支组法）：课内外辰、巳两支同现即地结（地网），居东南巽位地户，六阳之终\n主事：结滞、牵绊阻滞、难伸展；用爻临之尤验，逢冲破空则解\n注：与「日前一辰」起例法并存，断课须声明口径，勿混算成一条",
+    '禄倒':"诀：禄倒入课官职损，办事难成无功名\n起法：太岁年干——甲卯、乙辰、丙戊午、丁己未、庚酉、辛戌、壬子、癸丑；如甲年起课见卯\n主事：官职损、办事难成、无功名",
+    '马倒':"诀：马倒主事多不顺，多病灾\n起法：太岁年支三合——寅午戌见酉、申子辰见卯、巳酉丑见子、亥卯未见午；如寅年起课见酉\n主事：病灾、不顺",
+    '驿马':"起法：日支三合——寅午戌见申，申子辰见寅，巳酉丑见亥，亥卯未见巳\n主事：出行、迁职、变动、消息快；旺相更速，受克则滞",
+    '天马':"起法：月支——正七午、二八申、三九戌、四十子、五十一寅、六十二辰\n主事：事速、逃亡远去、失物难寻；本身无吉凶",
+    '劫煞':"劫煞君子权在手，政法军令和头领\n狠毒服众会指挥，常人凶伤有官司\n起法：日支三合中墓库后一位（只会是寅申巳亥）——寅午戌见亥，申子辰见巳，巳酉丑见寅，亥卯未见申\n主事：课中见，有大权、官禄法令、政法军权头领、领导权和指挥才能，狠毒能服众。常人主伤灾，凶灾，斗打凶伤，他人谋害，产生官司",
+    '天德':"起法：月——正丁、二申庚、三壬、四辛、五亥癸、六甲、七癸、八寅甲、九丙、十乙、子巳、丑庚\n主事：逢凶化吉、课无忧患",
+    '月德':"起法：月支三合——寅午戌见丙，亥卯未见甲，申子辰见壬，巳酉丑见庚\n主事：和睦顺达、化凶为吉",
+    '天德合':"起法：月——正壬、二乙、三丁、四丙、五丁、六己、七戊、八己、九辛、十庚、十一辛、十二乙（天德之干合）\n主事：吉，次天德，解灾吉庆",
+    '月德合':"起法：月支三合——寅午戌见辛，亥卯未见己，申子辰见丁，巳酉丑见庚（月德之合）\n主事：和合解忧，次月德",
+    '天医':"起法：月支起戌顺行——正月戌、二月亥、三月子、四月丑\n主事：占病危中有安、九死一生",
+    '地医':"起法：天医对冲之辰\n主事：医药、医治之力；占病参看",
+    '生气':"起法：正月子、二月丑顺行十二位\n主事：绝处逢生、凶变吉",
+    '死气':"起法：生气对冲之辰\n主事：事体已尽、凶象难回",
+    '六甲':"起法：课中三干（人元、神干、将干）见甲\n主事：和合喜庆、不测之喜",
+    '六丁':"起法：课中三干见丁\n主事：门户不安、虚惊火光",
+    '天喜':"起法：春戌亥子、夏丑寅卯、秋辰巳午、冬未申酉；月支在季内第几位就取季组第几位为真，余两支为假\n主事：真主喜庆、婚姻进财、升学参军；假主不喜、空喜或他人有喜与己无关；逢冲破空亡则喜不成",
+    '真天喜':"起法：春寅月戌、卯月亥、辰月子；夏巳月丑、午月寅、未月卯；秋申月辰、酉月巳、戌月午；冬亥月未、子月申、丑月酉\n主事：喜庆、婚姻进财、酒食宴会添人口、升学参军；贵神见喜在外，将神见喜在内；外生内喜从外来，内生外喜从内出；逢冲破空亡则喜不成",
+    '假天喜':"起法：季组三支中除当月真天喜外的余两支（如春寅月亥子、卯月戌子、辰月戌亥）\n主事：不喜、空欢喜一场，或主他人有喜事与己无关",
+    '桃花':"起法：日支三合——寅午戌见卯，申子辰见酉，巳酉丑见午，亥卯未见子\n主事：情感姻缘人际；吉则人缘，凶则酒色",
+    '四丘':"起法：季——春丑、夏辰、秋未、冬戌\n主事：丘库为囚死之地，主坟墓、丧事、争讼田土；问病主凶",
+    '地煞':"起法：日支三合劫煞再前五辰（如寅午戌劫煞亥，前五辰为辰）\n主事：阻隔不通、行人不到、失物可寻、求财办事不顺",
+    '吊客':"起法：年支后二辰（年支-2）\n主事：病灾、孝服、凶",
+    '病符':"起法：年支后一辰（年支-1）\n主事：疾病、旧病复发",
+    '飞廉':"起法：月——正戌、二巳、三午、四未、五申、六酉、七辰、八亥、九子、十丑、十一寅、十二卯\n主事：非常之事、惊或喜、来得急速、行人立至",
+    '灾煞':"起法：日支三合——寅午戌见子，申子辰见午，巳酉丑见卯，亥卯未见酉（劫煞前一位，又名白虎煞）\n主事：血光、横死、重病，大凶",
+    '截命灾煞':"起法：日干——甲己申酉、乙庚午未、丙辛辰巳、丁壬寅卯、戊癸子丑\n主事：谋事中途夭折、生产阻隔，不宜占病",
+    '丧车':"起法：季——春酉、夏子、秋卯、冬午\n主事：病死之兆，克人元尤凶",
+    '天赦':"起法：春戊寅、夏甲午、秋戊申、冬甲子；干支须同时见于课内六字\n主事：皇恩赦免，解刑禁危难，诸事皆利",
+  };
   // 贵神/将神行是否可点：整行点击弹对应歌诀
   function renderKe(r){
     const p=r['四柱'], f=r['四位'], w=r['旺衰'];
@@ -677,12 +871,14 @@
     function yySym(v){ return (v==='阳'||v==='+')?'+':'-'; }
     // 固定点位：9 列网格。核心干支两字拆开：天干落 c-gan，地支落 c-zhi；
     // 人元/地分只有单字，天干格留空、字落 c-zhi，与贵神支、将神支、地分同一竖列。
-    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj){
-      return '<div class="ke-line"'+(gj?' data-gj="'+gj+'"':'')+'>'+
-        '<span class="c-label">'+col(label+'：')+'</span>'+
+    function line(label,gan,zhi,shen,yin,wxv,wang,isYong,kongMark,gj,wei){
+      // 点击分区：标签→生克主事；天干→天干信息；地支/神名→神将歌诀
+      const gzAttr=gj?' data-gj="'+col(gj)+'"':'';
+      return '<div class="ke-line">'+
+        '<span class="c-label" data-wei="'+col(wei)+'">'+col(label+'：')+'</span>'+
         '<span class="c-gan ke-strong">'+(gan?wxSpan(gan):'')+'</span>'+
-        '<span class="c-zhi ke-strong">'+wxSpan(zhi)+'</span>'+
-        '<span class="c-shen">'+col(shen)+'</span>'+
+        '<span class="c-zhi ke-strong"'+gzAttr+'>'+wxSpan(zhi)+'</span>'+
+        '<span class="c-shen"'+gzAttr+'>'+col(shen)+'</span>'+
         '<span class="c-yong">'+(isYong?'<span class="ke-strong">用</span>':'')+'</span>'+
         '<span class="c-yy">'+yySym(yin)+'</span>'+
         '<span class="c-wx">'+col(wxv)+'</span>'+
@@ -701,15 +897,17 @@
       ' / 课内:'+'<span class="kong">'+esc(nw)+'旺</span>'+'</div>');
     L.push('<div class="ke-spacer"></div>');
     // 人元：单字，天干格空；贵神落丑（天乙贵人）显示为「贵人」
-    L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元']));
+    L.push(line('人元','',f['人元'],'',J.GAN_YY[f['人元']],w['人元']['五行'],w['人元']['旺衰'],yw==='人元',f['人元'],null,'人元'));
     const guiShen = f['贵神']['支']==='丑' ? '贵人' : (f['贵神']['全名']||f['贵神']['简称']);
-    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支'],'gui'));
-    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支'],'jiang'));
-    L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分']));
+    L.push(line('贵神',f['贵神']['干'],f['贵神']['支'],guiShen,f['贵神']['阴阳'],w['贵神']['五行'],w['贵神']['旺衰'],yw==='贵神',f['贵神']['干支'],'gui','贵神'));
+    L.push(line('将神',f['将神']['干'],f['将神']['支'],J.JIANG_NAMES[f['将神']['支']]||'',J.ZHI_YY[f['将神']['支']],w['将神']['五行'],w['将神']['旺衰'],yw==='将神',f['将神']['干支'],'jiang','将神'));
+    L.push(line('地分','',f['地分'],'',J.ZHI_YY[f['地分']],w['地分']['五行'],w['地分']['旺衰'],yw==='地分',f['地分'],null,'地分'));
     L.push('<div class="ke-spacer"></div>');
     ['人煞','贵煞','将煞','地煞'].forEach(wei=>{
       const vals=r['神煞分位'][wei]||[];
-      L.push('<div>'+col(wei+'：'+vals.join('、'))+'</div>'); // 无神煞则留空，不写「无」
+      // 神煞名可点击弹歌诀：只用 data-sha 挂事件，不加 class/样式，字号颜色下划线一律不变
+      const items=vals.map(x=>'<span data-sha="'+col(x)+'">'+col(x)+'</span>').join('、');
+      L.push('<div>'+col(wei+'：')+items+'</div>'); // 无神煞则留空，不写「无」
     });
     L.push('<div class="ke-spacer"></div>');
     // 五动/三动：只显示动名（不带括号说明），动名可点击弹歌诀与所主
@@ -734,14 +932,15 @@
     L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
     const rushi=r['入式歌']||[];
     const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
-    if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
-    if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
-    L.push('<div>'+col('格局：')+'</div>');
-    if(r['格局'].length) r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
-    else L.push('<div>'+col('· 无典型格局')+'</div>');
+    if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div class="rushi-line" data-rushi="'+esc(x['歌诀'])+'">'+col('· '+x['歌诀'])+'</div>')); }
+    if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div class="rushi-line" data-rushi="'+esc(x['歌诀'])+'">'+col('· '+x['歌诀'])+'</div>')); }
+    if(r['格局'] && r['格局'].length){
+      L.push('<div>'+col('格局：')+'</div>');
+      r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
+    }
     const jg=r['五行聚管'];
-    if(jg) L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
-    else L.push('<div>'+col('五行聚管：古诀未载，按聚行之势与余行生克参断')+'</div>');
+    if(jg && jg['主断'] && jg['主断'].indexOf('古诀未载')<0)
+      L.push('<div>'+col('五行聚管：'+jg['组合']+'（'+jg['依据']+'）：'+jg['主断'])+'</div>');
     return L.join('');
   }
 
@@ -992,6 +1191,8 @@
 
   // ---------- 初始化 ----------
   setNow();
+  window.JKJToast=toast;
+  if(window.JKJCalendar) window.JKJCalendar.init();
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
   // 数据从原生存储异步加载完成后再渲染分组/档案，避免用默认值闪一下。
   bootstrap().then(()=>{

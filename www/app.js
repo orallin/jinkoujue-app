@@ -96,13 +96,22 @@
 
   // ---------- 页面导航 ----------
   function showPage(name){
-    ['tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
+    ['calendar','tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
     document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
     $('bottomNav').style.display = name==='result' ? 'none' : '';
-    $('topbar').style.display = name==='result' ? 'none' : '';
+    $('topbar').style.display = (name==='result'||name==='calendar') ? 'none' : '';
     if(name==='archive') renderArchive();
+    if(name==='calendar' && window.JKJCalendar) window.JKJCalendar.onShow();
   }
-  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+  let toolNavTapAt=0;
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.page==='tool'){
+      const now=Date.now();
+      if(now-toolNavTapAt<450){ toolNavTapAt=0; resetFormToInitial(true); return; }
+      toolNavTapAt=now;
+    }
+    showPage(b.dataset.page);
+  }));
 
   // ---------- 分组 ----------
   function renderGroups(){
@@ -266,7 +275,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>$(id).classList.add('hidden'));
+    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
   }
   $('sheetMask').addEventListener('click',closeAll);
   // 横条下拉收起弹窗（所有底部 sheet 通用）
@@ -395,15 +404,22 @@
     closeAll();
   }));
 
-  // ---------- 重置 ----------
-  $('resetBtn').addEventListener('click',()=>{
+  // ---------- 重置：双击底部「起课」也走这里，状态等同首次打开 APP ----------
+  function resetFormToInitial(showToast){
     st.question=''; st.difeng='子'; st.boundary='jie'; st.yuejiang='';
     st.daynight='maoyou'; st.benming=''; st.gender='';
     $('question').value=''; $('qCount').textContent='0';
-    $('difengVal').textContent='子'; $('jiangVal').textContent='中气';
-    $('daynightVal').textContent='卯酉'; $('benmingVal').textContent='空'; $('genderVal').textContent='空';
-    setNow(); toast('已重置');
-  });
+    $('difengVal').textContent='子'; $('difengCurrent').textContent='子';
+    $('jiangVal').textContent='节气'; $('jiangCurrent').textContent='节气';
+    $('daynightVal').textContent='卯酉'; $('daynightCurrent').textContent='卯酉';
+    $('benmingVal').textContent='空'; $('benmingCurrent').textContent='空';
+    $('genderVal').textContent='空'; $('genderCurrent').textContent='空';
+    $('numberInput').value='';
+    closeAll();
+    setNow();
+    if(showToast) toast('已重置');
+  }
+  $('resetBtn').addEventListener('click',()=>resetFormToInitial(true));
 
   // ---------- 排盘 ----------
   function daytimeParam(){
@@ -652,6 +668,22 @@
     }
   });
 
+  // 断课参考·入式歌点击：弹「歌诀／解曰／白话」三段
+  function openRushi(name){
+    if(!lastResult) return;
+    const list=lastResult.result['入式歌']||[];
+    const hit=list.find(x=>x['歌诀']===name);
+    if(!hit) return;
+    const jie=hit['解曰']||'', bai=hit['白话']||'';
+    if(!jie && !bai) return;
+    const text=(jie?'解曰：'+jie:'')+(jie&&bai?'\n\n':'')+(bai?'白话：'+bai:'');
+    openGejue(name,text,false);
+  }
+  $('duankeBody').addEventListener('click',e=>{
+    const el=e.target.closest && e.target.closest('[data-rushi]');
+    if(el){ openRushi(el.dataset.rushi); }
+  });
+
   // ---------- 课式渲染（干支五行着色，断课参考纯文本） ----------
   // clickable=false 时只着色不加 data-gan：用于起课时间四柱行，天干不弹所主
   function wxSpan(text, clickable){
@@ -788,10 +820,12 @@
   // 课内神煞弹窗文案：有歌诀的列歌诀，其余列「起法/诀/主事」
   const SHENSHA_INFO={
     '飞符':"若说飞符日上推，便于甲巳乙辰知\n丁寅丙卯须当起，戊丑己午庚未期\n壬酉辛申癸戌上，其神一干上居之\n倘遇斯辰同一位，居然横祸有危疑\n主事：行人道路凶，损车损财，盗侵人害，横祸危疑",
-    '五鬼':"甲己巳午癸未存，乙庚寅卯守黄昏\n丙辛子丑来冲位，丁壬戌亥墓临门\n戊癸忌占申西位，若逢辰土道路区\n主事：主行人路上区，出行大忌，有天灾人祸，车灾伤残，死伤",
+    '五鬼':"甲己巳午癸未存，乙庚寅卯守黄昏\n丙辛子丑来冲位，丁壬戌亥墓临门\n戊癸忌占申西位，若逢辰土道路区\n主事：主出行办事损财、损车、车祸等，逢月建旺相主凶恶之神，须以君子问之为吉，小人问之则祸",
     '丧门':"正五九当未，二六十辰推\n三七十一丑，四八腊戌知\n主事：死丧、孝服、病灾；看临何位定内外孝，占病不宜",
     '天罗':"日前一辰为天罗，对冲地网更无他\n若加年月日辰上，囚讼灾殃病必多\n主事：牢狱官司、失物难还、行人不通；冲破则通",
     '地网':"日前一辰为天罗，对冲地网更无他\n若加年月日辰上，囚讼灾殃病必多\n主事：牢狱官司、失物难还、行人不通；冲破则通",
+    '天旋':"起法（支组法）：课内外戌、亥两支同现即天旋（天罗），居西北乾位天门，六阴之终\n主事：迷惑、晕头转向、出行难归、是非纠缠；用爻临之尤验，逢冲破空则解\n注：与「日前一辰」起例法并存，断课须声明口径，勿混算成一条",
+    '地结':"起法（支组法）：课内外辰、巳两支同现即地结（地网），居东南巽位地户，六阳之终\n主事：结滞、牵绊阻滞、难伸展；用爻临之尤验，逢冲破空则解\n注：与「日前一辰」起例法并存，断课须声明口径，勿混算成一条",
     '禄倒':"诀：禄倒入课官职损，办事难成无功名\n起法：太岁年干——甲卯、乙辰、丙戊午、丁己未、庚酉、辛戌、壬子、癸丑；如甲年起课见卯\n主事：官职损、办事难成、无功名",
     '马倒':"诀：马倒主事多不顺，多病灾\n起法：太岁年支三合——寅午戌见酉、申子辰见卯、巳酉丑见子、亥卯未见午；如寅年起课见酉\n主事：病灾、不顺",
     '驿马':"起法：日支三合——寅午戌见申，申子辰见寅，巳酉丑见亥，亥卯未见巳\n主事：出行、迁职、变动、消息快；旺相更速，受克则滞",
@@ -898,8 +932,8 @@
     L.push('<div>'+col('用爻：'+yw+'（'+r['用爻']['rule']+'）')+'</div>');
     const rushi=r['入式歌']||[];
     const mainR=rushi.filter(x=>(x['层']||'主')==='主'), ganR=rushi.filter(x=>x['层']==='天干');
-    if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
-    if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div>'+col('· '+x['歌诀'])+'</div>')); }
+    if(mainR.length){ L.push('<div>'+col('入式歌：')+'</div>'); mainR.forEach(x=>L.push('<div class="rushi-line" data-rushi="'+esc(x['歌诀'])+'">'+col('· '+x['歌诀'])+'</div>')); }
+    if(ganR.length){ L.push('<div>'+col('入式歌·天干：')+'</div>'); ganR.forEach(x=>L.push('<div class="rushi-line" data-rushi="'+esc(x['歌诀'])+'">'+col('· '+x['歌诀'])+'</div>')); }
     if(r['格局'] && r['格局'].length){
       L.push('<div>'+col('格局：')+'</div>');
       r['格局'].forEach(g=>L.push('<div>'+col('· '+g['格局']+'：'+g['依据']+'，'+g['主断'])+'</div>'));
@@ -1157,6 +1191,8 @@
 
   // ---------- 初始化 ----------
   setNow();
+  window.JKJToast=toast;
+  if(window.JKJCalendar) window.JKJCalendar.init();
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
   // 数据从原生存储异步加载完成后再渲染分组/档案，避免用默认值闪一下。
   bootstrap().then(()=>{

@@ -1,0 +1,286 @@
+/* 金口诀 APP · 本地日历页（lunar-javascript v1.7.9，纯离线） */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const GAN = '甲乙丙丁戊己庚辛壬癸'.split('');
+  const ZHI = '子丑寅卯辰巳午未申酉戌亥'.split('');
+  const DAY_START = {甲:0, 己:0, 乙:2, 庚:2, 丙:4, 辛:4, 丁:6, 壬:6, 戊:8, 癸:8};
+  const WX = {甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水',
+    子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+  const WX_CLASS = {'木':'wx-木','火':'wx-火','土':'wx-土','金':'wx-金','水':'wx-水'};
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function nowParts(){
+    const d=new Date();
+    return {y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes()};
+  }
+  function daysInMonth(y,m){ return new Date(y,m,0).getDate(); }
+  function ymd(p){ return p.y+'-'+pad(p.m)+'-'+pad(p.d); }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function solarOf(p){ return Solar.fromYmdHms(p.y,p.m,p.d,p.h||0,p.mi||0,0); }
+  function lunarOf(p){ return solarOf(p).getLunar(); }
+  function colorText(t){
+    return String(t).split('').map(c=>'<span class="'+WX_CLASS[WX[c]]+'">'+esc(c)+'</span>').join('');
+  }
+  function sameDay(a,b){ return a.y===b.y && a.m===b.m && a.d===b.d; }
+
+  const st = {
+    sel: nowParts(),
+    view: nowParts(),
+    mode: 'solar',
+    wheel: null
+  };
+
+  function renderHeader(){
+    $('calTitle').textContent=st.view.y+'年'+st.view.m+'月';
+    $('calToday').classList.toggle('hidden', sameDay(st.sel,nowParts()));
+  }
+
+  function cellLabel(s,l){
+    const sf=s.getFestivals(), lf=l.getFestivals(), jq=l.getJieQi();
+    const label=sf[0]||lf[0]||jq||l.getDayInChinese();
+    return {label:label, marked:!!(sf.length||lf.length||jq)};
+  }
+
+  function renderGrid(){
+    const first=new Date(st.view.y,st.view.m-1,1);
+    // JS 周日=0；月历按周一起始：周一=0
+    const lead=(first.getDay()+6)%7;
+    const start=new Date(st.view.y,st.view.m-1,1-lead);
+    const out=[];
+    for(let i=0;i<42;i++){
+      const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+      const p={y:dt.getFullYear(),m:dt.getMonth()+1,d:dt.getDate(),h:st.sel.h,mi:st.sel.mi};
+      const s=solarOf(p), l=s.getLunar(), info=cellLabel(s,l);
+      const wk=dt.getDay()===0||dt.getDay()===6;
+      const other=dt.getMonth()!==st.view.m-1;
+      const on=sameDay(p,st.sel);
+      out.push('<button class="cal-cell'+(wk?' wk':'')+(other?' other':'')+(on?' sel':'')+'" data-y="'+p.y+'" data-m="'+p.m+'" data-d="'+p.d+'">'+
+        '<span class="d">'+p.d+'</span><span class="l">'+esc(info.label)+'</span>'+
+        '<span class="g">'+esc(l.getDayInGanZhi())+'</span>'+(info.marked?'<span class="dot"></span>':'')+'</button>');
+    }
+    $('calGrid').innerHTML=out.join('');
+    $('calGrid').querySelectorAll('.cal-cell').forEach(b=>b.addEventListener('click',()=>{
+      st.sel={y:+b.dataset.y,m:+b.dataset.m,d:+b.dataset.d,h:st.sel.h,mi:st.sel.mi};
+      st.view={y:st.sel.y,m:st.sel.m,d:1,h:0,mi:0};
+      renderAll();
+    }));
+  }
+
+  function hourGanzhi(dayGan, zhi){
+    const start=DAY_START[dayGan];
+    if(start==null) return zhi;
+    return GAN[(start+ZHI.indexOf(zhi))%10]+zhi;
+  }
+
+  function renderDetail(){
+    const s=solarOf(st.sel), l=s.getLunar();
+    const yi=l.getDayYi()||[], ji=l.getDayJi()||[], js=l.getDayJiShen()||[];
+    const title=l.getMonthInChinese()+'月'+l.getDayInChinese();
+    const sub=[l.getHou(),l.getWuHou()].filter(Boolean).join(' ');
+    const curZhi=ZHI[((st.sel.h+1)/2|0)%12];
+    const hours=ZHI.map(z=>{
+      const g=hourGanzhi(l.getDayGan(),z);
+      return '<div class="cal-hour'+(z===curZhi?' on':'')+'"><div class="h">'+z+'</div><div>'+esc(g)+'</div></div>';
+    }).join('');
+    const info=[
+      ['值神', l.getDayTianShen()+'['+String(l.getDayTianShenType()||'').charAt(0)+']', true],
+      ['冲煞', '冲'+l.getChongShengXiao()+' 煞'+l.getSha(), true],
+      ['星宿', l.getXiu()+l.getZheng()+l.getAnimal(), false],
+      ['建除', l.getZhiXing(), false],
+      ['财神', l.getDayPositionCaiDesc(), false],
+      ['喜神', l.getDayPositionXiDesc(), false],
+      ['福神', l.getDayPositionFuDesc(), false],
+      ['阳贵', l.getDayPositionYangGuiDesc(), false],
+      ['阴贵', l.getDayPositionYinGuiDesc(), false],
+      ['胎神', l.getDayPositionTai(), false],
+      ['彭祖百忌', l.getPengZuGan()+' '+l.getPengZuZhi(), false]
+    ].map(x=>'<div><span class="k">'+x[0]+'：</span><span class="v'+(x[2]?' cal-red':'')+'">'+esc(x[1])+'</span></div>').join('');
+    $('calDetail').innerHTML=
+      '<div class="cal-summary">'+
+        '<div class="cs-title">'+esc(title)+'</div>'+
+        '<div class="cs-sub">'+esc(sub)+'</div>'+
+        '<div class="cal-pillars">'+colorText(l.getYearInGanZhi())+'年 '+colorText(l.getMonthInGanZhi())+'月 '+
+          colorText(l.getDayInGanZhi())+'日 '+colorText(l.getTimeInGanZhi())+'时</div>'+
+        '<div class="cal-nayin">'+esc([l.getYearNaYin(),l.getMonthNaYin(),l.getDayNaYin(),l.getTimeNaYin()].filter(Boolean).join(' '))+'</div>'+
+      '</div>'+
+      '<div class="cal-card">'+
+        '<div class="cal-yj-row"><span class="cal-yj-tag yi">宜</span><div class="cal-yj-body">'+esc(yi.join(' '))+
+          (js.length?'<div><span class="lbl">吉神</span>'+esc(js.join(' '))+'</div>':'')+'</div></div>'+
+        '<div class="cal-yj-row"><span class="cal-yj-tag ji">忌</span><div class="cal-yj-body">'+esc(ji.join(' '))+'</div></div>'+
+      '</div>'+
+      '<div class="cal-card"><div class="cal-hours">'+hours+'</div></div>'+
+      '<div class="cal-card"><div class="cal-info-grid">'+info+'</div></div>';
+  }
+
+  function renderAll(){ renderHeader(); renderGrid(); renderDetail(); }
+
+  // ---------- 日期选择弹窗 ----------
+  function monthValues(y){
+    const months=LunarYear.fromYear(y).getMonths().filter(m=>m.getYear()===y);
+    return months.map(m=>{
+      const v=m.isLeap()?-m.getMonth():m.getMonth();
+      const label=(m.isLeap()?'闰':'')+LunarUtil.MONTH[Math.abs(v)]+'月';
+      return {v:v,label:label,count:m.getDayCount()};
+    });
+  }
+  function dayValues(y,m){
+    // lunar-java/lunar-javascript 均以负月表示闰月，fromYm 可直接接收负数。
+    const count=LunarMonth.fromYm(y,m).getDayCount();
+    return Array.from({length:count},(_,i)=>({v:i+1,label:LunarUtil.DAY[i+1]}));
+  }
+  function rangeValues(a,b,fmt){ return Array.from({length:b-a+1},(_,i)=>({v:a+i,label:fmt?fmt(a+i):pad(a+i)})); }
+  function selSolar(p){
+    return Solar.fromYmdHms(p.y,p.m,p.d,p.h||0,p.mi||0,0);
+  }
+  function syncWheelFromSelected(){
+    const p=st.sel;
+    if(st.mode==='solar'){
+      st.wheel={y:p.y,m:p.m,d:p.d,h:p.h,mi:p.mi};
+    }else{
+      const l=solarOf(p).getLunar();
+      st.wheel={y:l.getYear(),m:l.getMonth(),d:l.getDay(),h:p.h,mi:p.mi};
+    }
+    st.wheel.jump=(st.wheel.jump||0)+1;
+    buildWheels();
+  }
+  function wheelSets(){
+    const w=st.wheel, nowY=nowParts().y;
+    if(st.mode==='solar'){
+      return {
+        year:rangeValues(1950,nowY+10,String),
+        month:rangeValues(1,12,String),
+        day:rangeValues(1,daysInMonth(w.y,w.m),String),
+        hour:rangeValues(0,23,String),
+        minute:rangeValues(0,59,String)
+      };
+    }
+    const ms=monthValues(w.y);
+    let mo=ms.find(x=>x.v===w.m)||ms[0]||{v:1,count:30};
+    return {
+      year:rangeValues(1950,nowY+10,String),
+      month:ms.map(x=>({v:x.v,label:x.label})),
+      day:dayValues(w.y,mo.v),
+      hour:rangeValues(0,23,String),
+      minute:rangeValues(0,59,String)
+    };
+  }
+  const WHEEL_ROW=44, WHEEL_PAD=66;
+  function buildWheels(){
+    const sets=wheelSets();
+    Object.keys(sets).forEach(unit=>{
+      const wrap=$('calWheelRow').querySelector('[data-unit="'+unit+'"] .wheel-items');
+      const items=sets[unit], sel=st.wheel[unit];
+      let idx=items.findIndex(x=>x.v===sel); if(idx<0) idx=0;
+      wrap.innerHTML='<div class="wheel-pad"></div>'+items.map((x,i)=>
+        '<div class="wheel-item'+(Math.abs(i-idx)<=1?' near':'')+(i===idx?' on sel':'')+'" data-i="'+i+'">'+esc(x.label)+'</div>'
+      ).join('')+'<div class="wheel-pad"></div>';
+      const scroll=wrap._scroll||0;
+      function mark(i){
+        wrap.querySelectorAll('.wheel-item').forEach((it,j)=>{
+          it.classList.toggle('near',Math.abs(j-i)<=1);
+          it.classList.toggle('sel',j===i);
+          it.classList.toggle('on',j===i);
+        });
+      }
+      function pick(i){
+        i=Math.max(0,Math.min(items.length-1,i)); mark(i);
+        const v=items[i].v;
+        if(v===st.wheel[unit]) return;
+        st.wheel[unit]=v;
+        if(unit==='year'){
+          const ms=monthValues(v);
+          if(!ms.some(x=>x.v===st.wheel.m)) st.wheel.m=1;
+        }
+        if(unit==='month'||unit==='year'){
+          if(st.mode==='lunar'){
+            const m=monthValues(st.wheel.y).find(x=>x.v===st.wheel.m);
+            const max=m?m.count:30;
+            if(st.wheel.d>max) st.wheel.d=max;
+          }else if(st.wheel.d>daysInMonth(st.wheel.y,st.wheel.m)) st.wheel.d=daysInMonth(st.wheel.y,st.wheel.m);
+          buildWheels();
+        }
+      }
+      wrap.querySelectorAll('.wheel-item').forEach(it=>it.addEventListener('click',()=>pick(+it.dataset.i)));
+      if(!wrap._bound){
+        wrap._bound=true;
+        let timer=null;
+        wrap.addEventListener('scroll',()=>{
+          if(timer) clearTimeout(timer);
+          timer=setTimeout(()=>{
+            const i=Math.round(wrap.scrollTop/WHEEL_ROW);
+            const itemsNow=(st.mode==='lunar'&&unit==='month')?monthValues(st.wheel.y):null;
+            const max=(unit==='month'&&itemsNow)?itemsNow.length:
+              (unit==='day'?wrap.querySelectorAll('.wheel-item').length:wrap.querySelectorAll('.wheel-item').length);
+            pick(Math.max(0,Math.min(max-1,i)));
+          },140);
+        });
+      }
+      const target=idx*WHEEL_ROW;
+      if(scroll!==target) wrap.scrollTop=target;
+    });
+  }
+  function openSheetLocal(id){
+    document.querySelectorAll('.sheet').forEach(s=>s.classList.add('hidden'));
+    $('sheetMask').classList.remove('hidden');
+    $(id).classList.remove('hidden');
+  }
+  function closeSheetLocal(){
+    $('sheetMask').classList.add('hidden');
+    $('sheetCalendarDate').classList.add('hidden');
+  }
+  function openPicker(){
+    syncWheelFromSelected();
+    document.querySelectorAll('#calDateTabs [data-cal-mode]').forEach(b=>b.classList.toggle('on',b.dataset.calMode===st.mode));
+    $('calDateInput').value='';
+    openSheetLocal('sheetCalendarDate');
+    // 隐藏元素上设置 scrollTop 不生效，显示后再定位一次。
+    requestAnimationFrame(buildWheels);
+  }
+  function applyWheel(){
+    let p;
+    if(st.mode==='solar'){
+      p={y:st.wheel.y,m:st.wheel.m,d:st.wheel.d,h:st.wheel.h,mi:st.wheel.mi};
+    }else{
+      const s=Lunar.fromYmdHms(st.wheel.y,st.wheel.m,st.wheel.d,st.wheel.h,st.wheel.mi,0).getSolar();
+      p={y:s.getYear(),m:s.getMonth(),d:s.getDay(),h:st.wheel.h,mi:st.wheel.mi};
+    }
+    st.sel=p; st.view={y:p.y,m:p.m,d:1,h:0,mi:0};
+    renderAll(); closeSheetLocal();
+  }
+
+  function init(){
+    $('calTitleBtn').addEventListener('click',openPicker);
+    $('calPrev').addEventListener('click',()=>{
+      st.view.m--; if(st.view.m<1){st.view.m=12;st.view.y--;} renderHeader(); renderGrid();
+    });
+    $('calNext').addEventListener('click',()=>{
+      st.view.m++; if(st.view.m>12){st.view.m=1;st.view.y++;} renderHeader(); renderGrid();
+    });
+    $('calToday').addEventListener('click',()=>{
+      st.sel=nowParts(); st.view={y:st.sel.y,m:st.sel.m,d:st.sel.d,h:st.sel.h,mi:st.sel.mi};
+      renderAll();
+    });
+    document.querySelectorAll('#calDateTabs [data-cal-mode]').forEach(b=>b.addEventListener('click',()=>{
+      st.mode=b.dataset.calMode;
+      document.querySelectorAll('#calDateTabs [data-cal-mode]').forEach(x=>x.classList.toggle('on',x===b));
+      syncWheelFromSelected();
+    }));
+    $('calDateToday').addEventListener('click',()=>{
+      const n=nowParts();
+      if(st.mode==='solar') st.wheel={y:n.y,m:n.m,d:n.d,h:n.h,mi:n.mi};
+      else { const l=solarOf(n).getLunar(); st.wheel={y:l.getYear(),m:l.getMonth(),d:l.getDay(),h:n.h,mi:n.mi}; }
+      st.wheel.jump=(st.wheel.jump||0)+1; buildWheels();
+    });
+    $('calDateQuery').addEventListener('click',()=>{
+      const s=$('calDateInput').value.replace(/\D/g,'');
+      if(s.length<10){ window.JKJToast && window.JKJToast('请输入年月日时分，如 199003270255'); return; }
+      const y=+s.slice(0,4), mo=+s.slice(4,6), d=+s.slice(6,8), h=+s.slice(8,10), mi=+(s.slice(10,12)||0);
+      st.wheel={y:y,m:mo,d:d,h:h,mi:mi}; st.wheel.jump=(st.wheel.jump||0)+1; buildWheels();
+    });
+    $('calDateConfirm').addEventListener('click',applyWheel);
+    renderAll();
+  }
+
+  window.JKJCalendar={ init:init, onShow:renderAll };
+})();
