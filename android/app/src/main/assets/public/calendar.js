@@ -341,5 +341,10 @@
     renderAll();
   }
 
-  window.JKJCalendar={ init:init, onShow:renderAll };
+  function goToday(){
+    st.sel=nowParts();
+    st.view={y:st.sel.y,m:st.sel.m,d:st.sel.d,h:0,mi:0};
+    renderAll();
+  }
+  window.JKJCalendar={ init:init, onShow:renderAll, goToday:goToday };
 })();

@@ -279,26 +279,26 @@ body{background:var(--bg);color:var(--ink);
 .cal-summary .cs-sub{color:#777;font-size:13px;margin-top:6px}
 .cal-pillar-grid,.cal-nayin-grid{display:grid;grid-template-columns:repeat(4,max-content);gap:0 12px;margin-top:8px}
 .cal-pillar,.cal-nayin-cell{font-size:16px;font-weight:400;white-space:nowrap;color:var(--ink)}
-.cal-pillar .suffix{margin-left:3px;color:var(--ink)}
+.cal-pillar .suffix{margin-left:0;color:var(--ink)}
 .cal-nayin-grid{margin-top:4px;font-weight:400}
 .cal-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .cal-yj-row{display:flex;gap:10px;align-items:flex-start}
-.cal-yj-tag{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+.cal-yj-tag{flex:none;width:28px;height:28px;border-radius:12px;display:flex;align-items:center;justify-content:center;
   color:#fff;font-size:13px;font-weight:700}
 .cal-yj-tag.yi{background:var(--red)} .cal-yj-tag.ji{background:#222}
 .cal-yj-body{flex:1;min-width:0;font-size:15px;line-height:1.7;word-break:break-all;color:var(--ink)}
 .cal-yj-extra{display:flex;gap:8px;margin-top:5px;font-size:14px;color:#777}
 .cal-yj-extra .lbl{color:#999}
 .cal-yj-divider{height:1px;background:#dedee2;margin:10px 0}
-.cal-hours-card{padding:8px 10px}
-.cal-hours{display:flex;align-items:center;gap:6px}
-.cal-hour-label{flex:none;width:28px;display:flex;flex-direction:column;align-items:center;
-  color:var(--red);font-size:16px;font-weight:700;line-height:1.25}
+.cal-hours-card{padding:6px}
+.cal-hours{display:flex;align-items:center;gap:2px}
+.cal-hour-label{flex:none;width:20px;display:flex;flex-direction:column;align-items:center;
+  color:var(--red);font-size:14px;font-weight:700;line-height:1.25}
 .cal-hour-strip{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .cal-hour-strip::-webkit-scrollbar{display:none}
-.cal-hour-col{flex:none;min-width:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  margin-right:2px;padding:3px 6px;border:1px solid transparent;border-radius:6px;
-  font-size:16px;line-height:1.25;color:var(--ink)}
+.cal-hour-col{flex:none;min-width:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2px 2px;border:1px solid transparent;border-radius:6px;
+  font-size:14px;line-height:1.25;color:var(--ink)}
 .cal-hour-col.on{border-color:var(--red);background:#fff}
 .cal-info-card{padding:10px 4px}
 .cal-info-grid{display:grid}

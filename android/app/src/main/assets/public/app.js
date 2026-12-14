@@ -103,12 +103,22 @@
     if(name==='archive') renderArchive();
     if(name==='calendar' && window.JKJCalendar) window.JKJCalendar.onShow();
   }
-  let toolNavTapAt=0;
+  let toolNavTapAt=0, calNavTapAt=0;
   document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{
     if(b.dataset.page==='tool'){
       const now=Date.now();
       if(now-toolNavTapAt<450){ toolNavTapAt=0; resetFormToInitial(true); return; }
       toolNavTapAt=now;
+    }
+    if(b.dataset.page==='calendar'){
+      const now=Date.now();
+      if(now-calNavTapAt<450){
+        calNavTapAt=0;
+        if(window.JKJCalendar) window.JKJCalendar.goToday();
+        toast('已切换到今天');
+        return;
+      }
+      calNavTapAt=now;
     }
     showPage(b.dataset.page);
   }));
