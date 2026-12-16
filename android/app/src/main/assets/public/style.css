@@ -241,8 +241,9 @@ body{background:var(--bg);color:var(--ink);
 .gm-item.dragging{opacity:.55}
 .gm-name{font-size:16px;color:var(--ink)}
 .gm-handle{color:#b0b0b5;font-size:22px;line-height:1;padding:4px 8px;touch-action:none;cursor:grab}
-/* UI 基准：＋ 圆角方形（非圆形）、居中、文档流底部占位，不悬浮、不遮挡列表 */
-.gm-add{flex:none;display:block;width:56px;height:56px;margin:14px auto 0;border-radius:16px;
+/* UI 基准：＋ 圆角方形（非圆形、且圆角较大）、居中、文档流底部占位，不悬浮、不遮挡列表。
+   尺寸/圆角按宜忌标签 28px/12px 的 2 倍放大：56px/24px，保持同一视觉语言。 */
+.gm-add{flex:none;display:block;width:56px;height:56px;margin:14px auto 0;border-radius:24px;
   border:none;background:var(--red);color:#fff;font-size:30px;line-height:1;cursor:pointer;
   box-shadow:0 6px 18px rgba(193,18,31,.25)}
 /* gm 左滑按钮复用 .swipe-actions/.swipe-edit/.swipe-del，位置与档案页一致 */

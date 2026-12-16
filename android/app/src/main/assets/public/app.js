@@ -1114,7 +1114,7 @@
   });
 
   // ---------- 档案分组管理页 ----------
-  let groupEditId=null, groupDeleteId=null, dragGid=null;
+  let groupEditId=null, groupDeleteId=null, dragGid=null, groupDragBound=false;
   function renderGroupManage(){
     const list=$('groupManageList');
     const custom=groups.filter(g=>g.id!=='g_all');
@@ -1173,20 +1173,22 @@
       }));
     });
   }
-  // 分组拖拽排序：按住 ⠿ 移动，重排 groups 后落盘
+  // 分组拖拽排序：按住 ⠿ 上下拖动，实时换位，松手落盘（触摸/鼠标都支持）
   function bindGroupDrag(){
     const list=$('groupManageList');
-    list.querySelectorAll('.gm-handle').forEach(h=>{
-      h.addEventListener('touchstart',e=>{
-        e.preventDefault();
-        const item=h.closest('.gm-item'); dragGid=item.dataset.gid;
-        item.classList.add('dragging');
-      },{passive:false});
-    });
-    list.addEventListener('touchmove',e=>{
-      if(!dragGid||!e.touches[0]) return;
-      e.preventDefault();
-      const y=e.touches[0].clientY;
+    if(groupDragBound) return;
+    groupDragBound=true;
+    const start=(x,y,e)=>{
+      const target=e.target && e.target.closest ? e.target.closest('.gm-handle') : null;
+      if(!target) return;
+      const item=target.closest('.gm-item');
+      if(!item) return;
+      dragGid=item.dataset.gid;
+      item.classList.add('dragging');
+      if(e.cancelable) e.preventDefault();
+    };
+    const move=(x,y,e)=>{
+      if(!dragGid) return;
       const items=[...list.querySelectorAll('.gm-item')];
       const over=items.find(it=>{
         const r=it.getBoundingClientRect(); return y>=r.top&&y<=r.bottom;
@@ -1196,7 +1198,8 @@
         const box=over.getBoundingClientRect();
         list.insertBefore(dragEl, y<(box.top+box.bottom)/2 ? over : over.nextSibling);
       }
-    },{passive:false});
+      if(e&&e.cancelable) e.preventDefault();
+    };
     const finishDrag=()=>{
       if(!dragGid) return;
       const order=[...list.querySelectorAll('.gm-item')].map(it=>it.dataset.gid);
@@ -1204,12 +1207,16 @@
         if(a.id==='g_all') return -1; if(b.id==='g_all') return 1;
         return order.indexOf(a.id)-order.indexOf(b.id);
       });
-      save(K_GROUPS,groups); renderGroups();
-      list.querySelectorAll('.gm-item').forEach(it=>it.classList.remove('dragging'));
+      save(K_GROUPS,groups); renderGroups(); renderGroupManage();
       dragGid=null;
     };
+    list.addEventListener('touchstart',e=>{ if(e.touches[0]) start(e.touches[0].clientX,e.touches[0].clientY,e); },{passive:false});
+    list.addEventListener('touchmove',e=>{ if(e.touches[0]) move(e.touches[0].clientX,e.touches[0].clientY,e); },{passive:false});
     list.addEventListener('touchend',finishDrag);
     list.addEventListener('touchcancel',finishDrag);
+    list.addEventListener('mousedown',e=>start(e.clientX,e.clientY,e));
+    window.addEventListener('mousemove',e=>{ if(dragGid) move(e.clientX,e.clientY,e); });
+    window.addEventListener('mouseup',finishDrag);
   }
   $('groupManageBack').addEventListener('click',()=>showPage('settings'));
   $('groupManageAdd').addEventListener('click',()=>{
