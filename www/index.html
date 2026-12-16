@@ -143,9 +143,17 @@
   <main id="page-archive" class="page hidden">
     <div class="archive-head">
       <span class="archive-count" id="archiveCount"></span>
+      <div class="archive-head-actions">
+        <button class="arch-ico" id="archiveSearchBtn" aria-label="搜索">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+        <button class="arch-ico" id="archiveSortBtn" aria-label="排序">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M4 12h9M4 17h5"/><path d="M17 14l3 3 3-3M20 17V6"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="group-bar">
-      <div class="group-scroll archive-groups" id="archiveGroups"></div>
+    <div class="group-bar archive-group-bar">
+      <button class="group-chip group-picker" id="archiveGroupPick"><span id="archiveGroupPickName">全部</span><span class="ai-tag-caret">▾</span></button>
       <button class="group-add" id="archiveGroupAdd" aria-label="新增分组">＋</button>
     </div>
     <div id="archiveList" class="archive-list"></div>
@@ -288,6 +296,37 @@
   <div class="dialog hidden" id="dialogMoveGroup">
     <h3>移到分组</h3>
     <div class="move-group-list" id="moveGroupList"></div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
+    </div>
+  </div>
+
+  <!-- 档案分组筛选弹窗 -->
+  <div class="dialog hidden" id="dialogArchiveGroup">
+    <h3>选择分组</h3>
+    <div class="move-group-list" id="archiveGroupList"></div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
+    </div>
+  </div>
+
+  <!-- 档案搜索弹窗 -->
+  <div class="dialog hidden" id="dialogArchiveSearch">
+    <h3>搜索档案</h3>
+    <div class="dialog-input-wrap">
+      <input type="text" id="archiveSearchInput" placeholder="请输入搜索内容">
+    </div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
+      <button class="dlg-ok" id="archiveSearchConfirm">搜索</button>
+    </div>
+  </div>
+
+  <!-- 档案排序弹窗 -->
+  <div class="dialog hidden" id="dialogArchiveSort">
+    <h3>档案排序</h3>
+    <div class="dialog-hint" id="archiveSortCurrent">当前：创建时间</div>
+    <div class="sort-option-list" id="archiveSortList"></div>
     <div class="dialog-btns">
       <button class="dlg-cancel" data-close>取消</button>
     </div>

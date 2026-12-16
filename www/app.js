@@ -74,7 +74,9 @@
     daynight: 'maoyou',  // maoyou/chenxu/day/night
     benming: '',
     gender: '',
-    archiveGroup: 'g_all'
+    archiveGroup: 'g_all',
+    archiveQuery: '',        // 档案搜索关键词
+    archiveSort: 'created'   // created=创建时间 / paipan=排盘时间
   };
   let currentRecordId = null; // 从档案打开时对应的记录 id
   let resultReturnPage = 'tool'; // 课式页来源页：tool=起课，archive=档案；返回按钮与侧滑都回到这里
@@ -147,6 +149,17 @@
     groupFrom='archive';
     $('groupInput').value=''; openDialog('dialogGroup');
   });
+  // 档案页：分组筛选 / 搜索 / 排序
+  $('archiveGroupPick').addEventListener('click',openArchiveGroupPick);
+  $('archiveSearchBtn').addEventListener('click',openArchiveSearch);
+  $('archiveSortBtn').addEventListener('click',openArchiveSort);
+  $('archiveSearchConfirm').addEventListener('click',()=>{
+    st.archiveQuery=$('archiveSearchInput').value.trim();
+    closeAll(); renderArchive();
+  });
+  $('archiveSearchInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('archiveSearchConfirm').click(); } });
+  // 读取排序偏好（UI 偏好存 localStorage，不进业务数据）
+  try{ const sv=lsGet('jkj_archive_sort'); if(sv==='created'||sv==='paipan') st.archiveSort=sv; }catch(e){}
   $('groupConfirm').addEventListener('click',()=>{
     const name=$('groupInput').value.trim();
     if(!name){ toast('请输入分组名称'); return; }
@@ -285,7 +298,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
+    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogArchiveGroup','dialogArchiveSearch','dialogArchiveSort','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
   }
   $('sheetMask').addEventListener('click',closeAll);
   // 横条下拉收起弹窗（所有底部 sheet 通用）
@@ -1002,14 +1015,51 @@
   $('saveToGroupBtn').addEventListener('click',saveRecord);
 
   // ---------- 档案页 ----------
-  function renderArchive(){
-    $('archiveGroups').innerHTML='<button class="group-chip'+(st.archiveGroup==='g_all'?' on':'')+'" data-ag="g_all">全部</button>'+
-      groups.filter(g=>g.id!=='g_all').map(g=>'<button class="group-chip'+(st.archiveGroup===g.id?' on':'')+'" data-ag="'+g.id+'">'+esc(g.name)+'</button>').join('');
-    $('archiveGroups').querySelectorAll('.group-chip').forEach(b=>b.addEventListener('click',()=>{
-      st.archiveGroup=b.dataset.ag; renderArchive();
+  // 档案分组筛选弹窗：列出全部分组，点选后筛选
+  function openArchiveGroupPick(){
+    $('archiveGroupList').innerHTML=groups.map(g=>
+      '<button class="move-group-item'+(g.id===st.archiveGroup?' on':'')+'" data-ag="'+g.id+'">'+esc(g.name)+(g.id===st.archiveGroup?' ✓':'')+'</button>').join('');
+    $('archiveGroupList').querySelectorAll('.move-group-item').forEach(b=>b.addEventListener('click',()=>{
+      st.archiveGroup=b.dataset.ag; closeAll(); renderArchive();
     }));
-    const list=records.filter(r=>st.archiveGroup==='g_all'||r.gid===st.archiveGroup);
-    $('archiveCount').textContent='共 '+list.length+' 条';
+    openDialog('dialogArchiveGroup');
+  }
+  // 档案搜索弹窗
+  function openArchiveSearch(){
+    $('archiveSearchInput').value=st.archiveQuery;
+    openDialog('dialogArchiveSearch');
+    setTimeout(()=>{ try{ $('archiveSearchInput').focus(); }catch(e){} },50);
+  }
+  // 档案排序弹窗
+  function openArchiveSort(){
+    const opts=[['created','创建时间'],['paipan','排盘时间']];
+    $('archiveSortCurrent').textContent='当前：'+(st.archiveSort==='paipan'?'排盘时间':'创建时间');
+    $('archiveSortList').innerHTML=opts.map(([v,label])=>
+      '<button class="sort-option'+(st.archiveSort===v?' on':'')+'" data-sv="'+v+'">'+label+'</button>').join('');
+    $('archiveSortList').querySelectorAll('.sort-option').forEach(b=>b.addEventListener('click',()=>{
+      st.archiveSort=b.dataset.sv; lsSet('jkj_archive_sort',st.archiveSort);
+      closeAll(); renderArchive(); toast('已按'+(st.archiveSort==='paipan'?'排盘时间':'创建时间')+'排序');
+    }));
+    openDialog('dialogArchiveSort');
+  }
+
+  function renderArchive(){
+    // 只展示当前选中的一个分组胶囊（点击弹窗选择），默认为全部
+    const curG=groups.find(g=>g.id===st.archiveGroup)||groups[0];
+    $('archiveGroupPickName').textContent=curG?curG.name:'全部';
+
+    // 筛选：分组 + 搜索关键词（匹配占问/分组名/课式文本）
+    let list=records.filter(r=>st.archiveGroup==='g_all'||r.gid===st.archiveGroup);
+    if(st.archiveQuery){
+      const q=st.archiveQuery.toLowerCase();
+      list=list.filter(r=>((r.question||'')+' '+(r.gname||'')+' '+(r.keText||'')+' '+(r.time||'')).toLowerCase().indexOf(q)>=0);
+    }
+    // 排序：created=创建时间（保存时刻）/ paipan=排盘时间（起课时刻），均倒序；旧记录无 created 时用时间字符串兜底
+    list=list.slice().sort((a,b)=>{
+      if(st.archiveSort==='paipan') return String(b.time||'').localeCompare(String(a.time||''));
+      return (b.created||0)-(a.created||0);
+    });
+    $('archiveCount').textContent='共 '+list.length+' 条'+(st.archiveQuery?'（搜索）':'');
     if(!list.length){ $('archiveList').innerHTML='<div class="empty-tip">暂无课式<br><small>排盘后点击「保存」即可归档</small></div>'; return; }
     $('archiveList').innerHTML=list.map(r=>
       '<div class="swipe-item" data-id="'+r.id+'">'+

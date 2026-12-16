@@ -155,8 +155,21 @@ body{background:var(--bg);color:var(--ink);
   background:#fff;color:var(--red);font-size:16px;font-weight:600;cursor:pointer}
 
 /* 档案 */
-.archive-head{display:flex;justify-content:flex-end;align-items:center;margin:6px 0 14px}
+.archive-head{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
 .archive-count{color:var(--muted);font-size:14px}
+.archive-head-actions{display:flex;align-items:center;gap:14px}
+.arch-ico{border:none;background:none;color:var(--ink);cursor:pointer;padding:2px;line-height:0;
+  display:inline-flex;align-items:center;justify-content:center}
+/* 档案分组：只显示一个选中胶囊，比起课页更小 */
+.archive-group-bar{margin:0 0 14px;gap:8px}
+.group-picker{padding:4px 12px;border-radius:12px;font-size:13px;display:inline-flex;
+  align-items:center;gap:5px}
+.group-picker .ai-tag-caret{font-size:11px;opacity:.7}
+/* 档案搜索/排序弹窗选项 */
+.sort-option-list{display:flex;flex-wrap:wrap;gap:10px}
+.sort-option{flex:none;padding:9px 18px;border-radius:18px;border:1px solid #d8d8dc;
+  background:#fff;color:#555;font-size:14px;cursor:pointer}
+.sort-option.on{background:var(--red);border-color:var(--red);color:#fff}
 .archive-groups{margin-bottom:16px}
 .archive-list{display:flex;flex-direction:column;gap:12px}
 /* 档案项：左滑露出编辑/删除 */

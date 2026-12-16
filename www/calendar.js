@@ -96,11 +96,12 @@
     const pillarCells=pillars.map(x=>'<div class="cal-pillar">'+colorText(x[0])+'<span class="suffix">'+x[1]+'</span></div>').join('');
     const nayinCells=pillars.map(x=>'<div class="cal-nayin-cell">'+esc(x[2])+'</div>').join('');
 
-    const curZhi=ZHI[((st.sel.h+1)/2|0)%12];
-    const curIdx=ZHI.indexOf(curZhi);
+    // 时辰栏固定为子→子（早子到晚子）13 格，顺序不随选择变化；当前时辰红框
+    const curIdx=ZHI.indexOf(ZHI[((st.sel.h+1)/2|0)%12]);
+    const onIdx=st.sel.h===23?12:curIdx; // 23 点为晚子，高亮第 13 格；其余按地支序
     const hours=Array.from({length:13},(_,i)=>{
-      const z=ZHI[(curIdx-1+i+12)%12];
-      return {g:hourGanzhi(l.getDayGan(),z), z:z, on:i===1};
+      const z=ZHI[i%12];
+      return {g:hourGanzhi(l.getDayGan(),z), z:z, on:i===onIdx};
     }).map(x=>'<div class="cal-hour-col'+(x.on?' on':'')+'"><span>'+esc(x.g.charAt(0))+'</span><span>'+esc(x.z)+'</span></div>').join('');
 
     const infoCards=
