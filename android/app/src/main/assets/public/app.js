@@ -685,7 +685,10 @@
       }else{
         const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
-        openGejue(name,text,true); // 神将歌诀居中
+        // 将神所主歌居中，主事段左对齐（与神煞弹窗一致）
+        const m=text.match(/\n主事：/);
+        if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+1));
+        else openGejue(name,text,true);
       }
       return;
     }
