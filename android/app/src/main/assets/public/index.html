@@ -15,6 +15,17 @@
     <div class="brand">
       <span class="tab-active">花花金口诀</span>
     </div>
+    <div class="topbar-actions hidden" id="topbarActions">
+      <button class="arch-ico" id="archiveSearchBtn" aria-label="搜索">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <button class="arch-ico" id="archiveSortBtn" aria-label="排序">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M4 12h9M4 17h5"/><path d="M17 14l3 3 3-3M20 17V6"/></svg>
+      </button>
+      <button class="arch-ico" id="archiveGroupAdd" aria-label="增加分组">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
   </header>
 
   <!-- 工具页（起课表单） -->
@@ -141,20 +152,6 @@
 
   <!-- 档案页 -->
   <main id="page-archive" class="page hidden">
-    <div class="archive-head">
-      <span class="archive-count" id="archiveCount" hidden></span>
-      <div class="archive-head-actions">
-        <button class="arch-ico" id="archiveGroupAdd" aria-label="新增分组">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-        <button class="arch-ico" id="archiveSearchBtn" aria-label="搜索">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        </button>
-        <button class="arch-ico" id="archiveSortBtn" aria-label="排序">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M4 12h9M4 17h5"/><path d="M17 14l3 3 3-3M20 17V6"/></svg>
-        </button>
-      </div>
-    </div>
     <div class="group-bar archive-group-bar">
       <div class="group-scroll archive-group-scroll" id="archiveGroupScroll"></div>
       <button class="group-chip group-picker" id="archiveGroupPick" aria-label="选择分组"><span id="archiveGroupPickName">全部</span><span class="ai-tag-caret">▾</span></button>
@@ -186,7 +183,7 @@
   </main>
 
   <!-- 档案分组管理页 -->
-  <main id="page-groupmanage" class="page hidden">
+  <main id="page-groupmanage" class="page gm-page hidden">
     <div class="sub-head">
       <button class="back-ico" id="groupManageBack" aria-label="返回">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -198,7 +195,7 @@
       <p>管理您的档案分组，支持排序、编辑和删除操作。</p>
     </div>
     <div id="groupManageList" class="gm-list"></div>
-    <button id="groupManageAdd" class="gm-fab" aria-label="新增分组">＋</button>
+    <button id="groupManageAdd" class="gm-add" aria-label="新增分组">＋ 新增分组</button>
   </main>
 
   <!-- 底部导航 -->

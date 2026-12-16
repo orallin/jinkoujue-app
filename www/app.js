@@ -102,6 +102,8 @@
     document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
     $('bottomNav').style.display = (name==='result'||name==='groupmanage') ? 'none' : '';
     $('topbar').style.display = (name==='result'||name==='calendar'||name==='settings'||name==='groupmanage') ? 'none' : '';
+    // 顶部右侧三按钮（搜索/排序/加号）只在档案页显示
+    $('topbarActions').classList.toggle('hidden', name!=='archive');
     if(name==='archive') renderArchive();
     if(name==='settings'){ /* 设置页无动态内容 */ }
     if(name==='groupmanage') renderGroupManage();
