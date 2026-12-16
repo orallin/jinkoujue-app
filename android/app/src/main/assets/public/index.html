@@ -46,7 +46,7 @@
       <input type="text" id="question" maxlength="3000" placeholder="请输入问题" autocomplete="off">
       <button class="clear-btn" id="questionClear" aria-label="清空">⊗</button>
     </div>
-    <div class="counter"><span id="qCount">0</span> / 3000</div>
+    <div class="counter"><span id="qCount">0</span> / ♾️</div>
 
     <!-- 起课时间 -->
     <div class="field time-field" id="timeField">
@@ -142,7 +142,7 @@
   <!-- 档案页 -->
   <main id="page-archive" class="page hidden">
     <div class="archive-head">
-      <span class="archive-count" id="archiveCount"></span>
+      <span class="archive-count" id="archiveCount" hidden></span>
       <div class="archive-head-actions">
         <button class="arch-ico" id="archiveGroupAdd" aria-label="新增分组">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -156,9 +156,49 @@
       </div>
     </div>
     <div class="group-bar archive-group-bar">
-      <button class="group-chip group-picker" id="archiveGroupPick"><span id="archiveGroupPickName">全部</span><span class="ai-tag-caret">▾</span></button>
+      <div class="group-scroll archive-group-scroll" id="archiveGroupScroll"></div>
+      <button class="group-chip group-picker" id="archiveGroupPick" aria-label="选择分组"><span id="archiveGroupPickName">全部</span><span class="ai-tag-caret">▾</span></button>
     </div>
     <div id="archiveList" class="archive-list"></div>
+  </main>
+
+  <!-- 设置页 -->
+  <main id="page-settings" class="page hidden">
+    <div class="sub-head">
+      <button class="back-ico" id="settingsBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="sub-title">设置</span>
+    </div>
+    <div class="settings-card">
+      <button class="setting-row" id="settingGroup">
+        <span class="setting-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.4M17.5 14c2 .6 3.5 2.3 3.5 5"/></svg></span>
+        <span class="setting-label">档案分组</span>
+        <span class="setting-arrow">›</span>
+      </button>
+      <div class="setting-sep"></div>
+      <button class="setting-row" id="settingTransfer">
+        <span class="setting-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.5l2 1.2M17.5 15.3l2 1.2M4.5 16.5l2-1.2M17.5 8.7l2-1.2"/></svg></span>
+        <span class="setting-label">导入/导出</span>
+        <span class="setting-arrow">›</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 档案分组管理页 -->
+  <main id="page-groupmanage" class="page hidden">
+    <div class="sub-head">
+      <button class="back-ico" id="groupManageBack" aria-label="返回">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="sub-title">档案分组</span>
+    </div>
+    <div class="gm-intro">
+      <h2>我的分组</h2>
+      <p>管理您的档案分组，支持排序、编辑和删除操作。</p>
+    </div>
+    <div id="groupManageList" class="gm-list"></div>
+    <button id="groupManageAdd" class="gm-fab" aria-label="新增分组">＋</button>
   </main>
 
   <!-- 底部导航 -->
@@ -166,6 +206,7 @@
     <button data-page="calendar"><span class="nav-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span><span>日历</span></button>
     <button data-page="tool" class="on"><span class="nav-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/></svg></span><span>起课</span></button>
     <button data-page="archive"><span class="nav-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>档案</span></button>
+    <button data-page="settings"><span class="nav-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.94 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.58 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.58h.03A1.7 1.7 0 0 0 10.06 3V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.03a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></span><span>设置</span></button>
   </nav>
 
   <!-- 通用弹窗层 -->
@@ -331,6 +372,41 @@
     <div class="sort-option-list" id="archiveSortList"></div>
     <div class="dialog-btns">
       <button class="dlg-cancel" data-close>取消</button>
+    </div>
+  </div>
+
+  <!-- 导入导出弹窗（设置页） -->
+  <div class="dialog hidden" id="dialogTransfer">
+    <h3>导入/导出</h3>
+    <div class="dialog-hint">导出 JSON 到下载目录，可在新机导入；数据也可用系统备份迁移。</div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
+      <button class="dlg-ok" id="transferExport">导出</button>
+      <button class="dlg-ok" id="transferImport">导入</button>
+    </div>
+  </div>
+
+  <!-- 编辑分组弹窗 -->
+  <div class="dialog hidden" id="dialogGroupEdit">
+    <h3>编辑分组(最多4个字)</h3>
+    <div class="dialog-input-wrap">
+      <input type="text" id="groupEditInput" maxlength="4" placeholder="请输入分组名称">
+    </div>
+    <div class="dialog-btns">
+      <button class="dlg-cancel" data-close>取消</button>
+      <button class="dlg-ok" id="groupEditConfirm">确定</button>
+    </div>
+  </div>
+
+  <!-- 删除分组确认弹窗（仅删分组不删档案） -->
+  <div class="ios-dialog hidden" id="dialogGroupDelete">
+    <div class="ios-dlg-card">
+      <div class="ios-dlg-title">删除分组</div>
+      <div class="ios-dlg-text">仅删除该分组，分组内的档案会保留并移到「全部」。</div>
+      <div class="ios-dlg-btns">
+        <button class="ios-dlg-btn cancel" id="groupDeleteCancel">取消</button>
+        <button class="ios-dlg-btn ok" id="groupDeleteConfirm">确定</button>
+      </div>
     </div>
   </div>
 

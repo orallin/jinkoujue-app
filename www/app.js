@@ -76,7 +76,7 @@
     gender: '',
     archiveGroup: 'g_all',
     archiveQuery: '',        // 档案搜索关键词
-    archiveSort: 'created'   // created=创建时间 / paipan=排盘时间
+    archiveSort: 'paipan'    // 默认按排盘时间；created=创建时间 / paipan=排盘时间
   };
   let currentRecordId = null; // 从档案打开时对应的记录 id
   let resultReturnPage = 'tool'; // 课式页来源页：tool=起课，archive=档案；返回按钮与侧滑都回到这里
@@ -98,14 +98,16 @@
 
   // ---------- 页面导航 ----------
   function showPage(name){
-    ['calendar','tool','result','archive'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
+    ['calendar','tool','result','archive','settings','groupmanage'].forEach(p=>$('page-'+p).classList.toggle('hidden', p!==name));
     document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on', b.dataset.page===name));
-    $('bottomNav').style.display = name==='result' ? 'none' : '';
-    $('topbar').style.display = (name==='result'||name==='calendar') ? 'none' : '';
+    $('bottomNav').style.display = (name==='result'||name==='groupmanage') ? 'none' : '';
+    $('topbar').style.display = (name==='result'||name==='calendar'||name==='settings'||name==='groupmanage') ? 'none' : '';
     if(name==='archive') renderArchive();
+    if(name==='settings'){ /* 设置页无动态内容 */ }
+    if(name==='groupmanage') renderGroupManage();
     if(name==='calendar' && window.JKJCalendar) window.JKJCalendar.onShow();
   }
-  let toolNavTapAt=0, calNavTapAt=0;
+  let toolNavTapAt=0, calNavTapAt=0, archNavTapAt=0;
   document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{
     if(b.dataset.page==='tool'){
       const now=Date.now();
@@ -121,6 +123,16 @@
         return;
       }
       calNavTapAt=now;
+    }
+    if(b.dataset.page==='archive'){
+      const now=Date.now();
+      if(now-archNavTapAt<450){
+        archNavTapAt=0;
+        st.archiveQuery=''; st.archiveSort='paipan'; lsSet('jkj_archive_sort','paipan');
+        renderArchive(); toast('档案已重置');
+        return;
+      }
+      archNavTapAt=now;
     }
     showPage(b.dataset.page);
   }));
@@ -168,16 +180,17 @@
     const g={id:'g_'+Date.now(),name:name};
     groups.push(g); save(K_GROUPS,groups);
     if(groupFrom==='archive'){ st.archiveGroup=g.id; renderArchive(); }
+    else if(groupFrom==='groupmanage'){ renderGroupManage(); }
     else { st.groupId=g.id; renderGroups(); }
     closeAll(); toast('已添加分组：'+name);
   });
 
   // ---------- 占问栏 ----------
-  $('question').addEventListener('input',e=>{
-    st.question=e.target.value; $('qCount').textContent=st.question.length;
-  });
+  // 问题栏下方计数改为「档案数 / ♾️」：前面的数字是当前档案总数，♾️ 固定。
+  function updateQCount(){ $('qCount').textContent=records.length; }
+  $('question').addEventListener('input',e=>{ st.question=e.target.value; });
   $('questionClear').addEventListener('click',()=>{
-    st.question=''; $('question').value=''; $('qCount').textContent='0';
+    st.question=''; $('question').value='';
   });
 
   // ---------- 时间 ----------
@@ -298,7 +311,7 @@
   function openDialog(id){ closeAll(); $('sheetMask').classList.remove('hidden'); $(id).classList.remove('hidden'); }
   function closeAll(){
     $('sheetMask').classList.add('hidden');
-    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogArchiveGroup','dialogArchiveSearch','dialogArchiveSort','dialogEdit','dialogDelete','dialogGejue','dialogQuangong'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
+    ['sheetTime','sheetCalendarDate','sheetJiang','sheetDaynight','sheetBenming','sheetGender','sheetDifeng','dialogNumber','dialogGroup','dialogMoveGroup','dialogArchiveGroup','dialogArchiveSearch','dialogArchiveSort','dialogEdit','dialogDelete','dialogGejue','dialogQuangong','dialogTransfer','dialogGroupEdit','dialogGroupDelete'].forEach(id=>{ if($(id)) $(id).classList.add('hidden'); });
   }
   $('sheetMask').addEventListener('click',closeAll);
   // 横条下拉收起弹窗（所有底部 sheet 通用）
@@ -431,7 +444,7 @@
   function resetFormToInitial(showToast){
     st.question=''; st.difeng='子'; st.boundary='jie'; st.yuejiang='';
     st.daynight='maoyou'; st.benming=''; st.gender='';
-    $('question').value=''; $('qCount').textContent='0';
+    $('question').value=''; updateQCount();
     $('difengVal').textContent='子'; $('difengCurrent').textContent='子';
     $('jiangVal').textContent='节气'; $('jiangCurrent').textContent='节气';
     $('daynightVal').textContent='卯酉'; $('daynightCurrent').textContent='卯酉';
@@ -1008,7 +1021,7 @@
       created:Date.now()
     };
     records.unshift(rec); save(K_RECORDS,records);
-    currentRecordId=rec.id;
+    currentRecordId=rec.id; updateQCount();
     toast('已保存到分组「'+g.name+'」');
   }
   $('saveBtn').addEventListener('click',saveRecord);
@@ -1043,10 +1056,206 @@
     openDialog('dialogArchiveSort');
   }
 
+  // ---------- 设置页 ----------
+  $('settingsBack').addEventListener('click',()=>showPage('archive'));
+  $('settingGroup').addEventListener('click',()=>showPage('groupmanage'));
+  $('settingTransfer').addEventListener('click',()=>openDialog('dialogTransfer'));
+
+  // ---------- 导入/导出（设置页）----------
+  // 导出：把 groups/records/notes 打成 JSON 触发下载（原生 WebView 落到下载目录）。
+  $('transferExport').addEventListener('click',()=>{
+    try{
+      const data={app:'jkj',version:1,exportedAt:new Date().toISOString(),groups:groups,records:records,notes:notes};
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      const d=new Date();
+      a.href=url; a.download='金口诀档案_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      closeAll(); toast('已导出到下载目录');
+    }catch(e){ toast('导出失败：'+e.message); }
+  });
+  // 导入：隐藏 file input，读取 JSON 后合并档案/分组。
+  $('transferImport').addEventListener('click',()=>{
+    let inp=$('transferFileInput');
+    if(!inp){
+      inp=document.createElement('input'); inp.type='file'; inp.id='transferFileInput';
+      inp.accept='application/json,.json'; inp.style.display='none';
+      document.body.appendChild(inp);
+      inp.addEventListener('change',()=>{
+        const f=inp.files&&inp.files[0]; inp.value='';
+        if(!f) return;
+        const rd=new FileReader();
+        rd.onload=()=>{
+          try{
+            const data=JSON.parse(rd.result);
+            const incoming=Array.isArray(data.records)?data.records:(Array.isArray(data.archives)?data.archives:null);
+            if(!incoming) throw new Error('文件缺少 records');
+            // 按 id 去重合并：已有 id 保留原档，新 id 追加。
+            const ids=new Set(records.map(r=>r.id));
+            let added=0;
+            incoming.forEach(r=>{ if(r&&r.id&&!ids.has(r.id)){ records.push(r); ids.add(r.id); added++; } });
+            if(Array.isArray(data.groups)){
+              const gids=new Set(groups.map(g=>g.id));
+              data.groups.forEach(g=>{ if(g&&g.id&&!gids.has(g.id)){ groups.push(g); gids.add(g.id); } });
+            }
+            save(K_RECORDS,records); save(K_GROUPS,groups);
+            updateQCount(); renderGroups(); closeAll();
+            toast('已导入 '+added+' 条档案');
+          }catch(e){ toast('导入失败：'+e.message); }
+        };
+        rd.readAsText(f,'utf-8');
+      });
+    }
+    inp.click();
+  });
+
+  // ---------- 档案分组管理页 ----------
+  let groupEditId=null, groupDeleteId=null, dragGid=null;
+  function renderGroupManage(){
+    const list=$('groupManageList');
+    const custom=groups.filter(g=>g.id!=='g_all');
+    if(!custom.length){ list.innerHTML='<div class="empty-tip">暂无分组<br><small>点下方 ＋ 新增分组</small></div>'; return; }
+    list.innerHTML=custom.map(g=>
+      '<div class="gm-item swipe-item" data-gid="'+g.id+'">'+
+        '<div class="swipe-actions">'+
+          '<button class="swipe-edit" data-act="edit" aria-label="编辑"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'+
+          '<button class="swipe-del" data-act="del" aria-label="删除"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg></button>'+
+        '</div>'+
+        '<div class="gm-card"><span class="gm-name">'+esc(g.name)+'</span><span class="gm-handle" aria-label="拖动排序">⠿</span></div>'+
+      '</div>').join('');
+    bindGroupSwipe();
+    bindGroupDrag();
+  }
+  // 分组项左划：复用档案页手势，露出编辑/删除
+  function bindGroupSwipe(){
+    $('groupManageList').querySelectorAll('.gm-item').forEach(item=>{
+      const front=item.querySelector('.gm-card');
+      let sx=0,sy=0,dx=0,dragging=false,decided=false,horizontal=false,opened=false;
+      const start=(x,y)=>{ sx=x; sy=y; dx=0; dragging=true; decided=false; horizontal=false; };
+      const move=(x,y,ev)=>{
+        if(!dragging) return;
+        const ddx=x-sx,ddy=y-sy;
+        if(!decided&&(Math.abs(ddx)>8||Math.abs(ddy)>8)){ decided=true; horizontal=Math.abs(ddx)>Math.abs(ddy); }
+        if(!horizontal) return;
+        if(ev&&ev.cancelable) ev.preventDefault();
+        const base=opened?-128:0; let t=base+ddx;
+        if(t>0)t=0; if(t<-128)t=-128;
+        front.style.transition='none'; front.style.transform='translateX('+t+'px)'; dx=t;
+      };
+      const end=()=>{
+        if(!dragging) return; dragging=false; front.style.transition='';
+        if(horizontal){ const shouldOpen=dx<-64; opened=shouldOpen; item.classList.toggle('open',shouldOpen); front.style.transform=''; }
+        else front.style.transform='';
+      };
+      front.addEventListener('touchstart',e=>{ if(e.target.closest('.gm-handle'))return; start(e.touches[0].clientX,e.touches[0].clientY); },{passive:true});
+      front.addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+      front.addEventListener('touchend',end); front.addEventListener('touchcancel',end);
+      front.addEventListener('mousedown',e=>{ if(e.target.closest('.gm-handle'))return; start(e.clientX,e.clientY); });
+      window.addEventListener('mousemove',e=>{ if(dragging) move(e.clientX,e.clientY); });
+      window.addEventListener('mouseup',end);
+      item.querySelectorAll('.swipe-actions button').forEach(b=>b.addEventListener('click',e=>{
+        e.stopPropagation();
+        const gid=item.dataset.gid;
+        opened=false; item.classList.remove('open'); front.style.transform='';
+        if(b.dataset.act==='edit'){
+          const g=groups.find(x=>x.id===gid); if(!g) return;
+          groupEditId=gid; $('groupEditInput').value=g.name; openDialog('dialogGroupEdit');
+        }else{
+          groupDeleteId=gid;
+          const g=groups.find(x=>x.id===gid);
+          document.querySelector('#dialogGroupDelete .ios-dlg-text').textContent='仅删除分组「'+(g?g.name:'')+'」，组内的档案会保留并移到「全部」。';
+          openDialog('dialogGroupDelete');
+        }
+      }));
+    });
+  }
+  // 分组拖拽排序：按住 ⠿ 移动，重排 groups 后落盘
+  function bindGroupDrag(){
+    const list=$('groupManageList');
+    list.querySelectorAll('.gm-handle').forEach(h=>{
+      h.addEventListener('touchstart',e=>{
+        e.preventDefault();
+        const item=h.closest('.gm-item'); dragGid=item.dataset.gid;
+        item.classList.add('dragging');
+      },{passive:false});
+    });
+    list.addEventListener('touchmove',e=>{
+      if(!dragGid||!e.touches[0]) return;
+      e.preventDefault();
+      const y=e.touches[0].clientY;
+      const items=[...list.querySelectorAll('.gm-item')];
+      const over=items.find(it=>{
+        const r=it.getBoundingClientRect(); return y>=r.top&&y<=r.bottom;
+      });
+      if(over&&over.dataset.gid!==dragGid){
+        const dragEl=items.find(it=>it.dataset.gid===dragGid);
+        const box=over.getBoundingClientRect();
+        list.insertBefore(dragEl, y<(box.top+box.bottom)/2 ? over : over.nextSibling);
+      }
+    },{passive:false});
+    const finishDrag=()=>{
+      if(!dragGid) return;
+      const order=[...list.querySelectorAll('.gm-item')].map(it=>it.dataset.gid);
+      groups.sort((a,b)=>{
+        if(a.id==='g_all') return -1; if(b.id==='g_all') return 1;
+        return order.indexOf(a.id)-order.indexOf(b.id);
+      });
+      save(K_GROUPS,groups); renderGroups();
+      list.querySelectorAll('.gm-item').forEach(it=>it.classList.remove('dragging'));
+      dragGid=null;
+    };
+    list.addEventListener('touchend',finishDrag);
+    list.addEventListener('touchcancel',finishDrag);
+  }
+  $('groupManageBack').addEventListener('click',()=>showPage('settings'));
+  $('groupManageAdd').addEventListener('click',()=>{
+    groupFrom='groupmanage'; $('groupInput').value=''; openDialog('dialogGroup');
+  });
+  // 编辑分组确定
+  $('groupEditConfirm').addEventListener('click',()=>{
+    const name=$('groupEditInput').value.trim();
+    if(!name){ toast('请输入分组名称'); return; }
+    if(name.length>4){ toast('最多4个字'); return; }
+    if(groups.some(g=>g.id!==groupEditId&&g.name===name)){ toast('分组已存在'); return; }
+    const g=groups.find(x=>x.id===groupEditId);
+    if(g){ g.name=name; save(K_GROUPS,groups);
+      // 同步已归档档案的组名
+      records.forEach(r=>{ if(r.gid===g.id) r.gname=name; }); save(K_RECORDS,records);
+      renderGroups(); renderArchive(); renderGroupManage(); toast('已修改分组');
+    }
+    closeAll();
+  });
+  // 删除分组确定：只删分组，组内档案移到「全部」
+  $('groupDeleteConfirm').addEventListener('click',()=>{
+    const g=groups.find(x=>x.id===groupDeleteId);
+    if(g){
+      groups=groups.filter(x=>x.id!==groupDeleteId);
+      records.forEach(r=>{ if(r.gid===groupDeleteId){ r.gid='g_all'; r.gname='全部'; } });
+      if(st.groupId===groupDeleteId) st.groupId='g_all';
+      if(st.archiveGroup===groupDeleteId) st.archiveGroup='g_all';
+      save(K_GROUPS,groups); save(K_RECORDS,records);
+      renderGroups(); renderArchive(); renderGroupManage(); updateQCount();
+      toast('已删除分组「'+g.name+'」');
+    }
+    closeAll();
+  });
+
   function renderArchive(){
-    // 只展示当前选中的一个分组胶囊（点击弹窗选择），默认为全部
+    updateQCount();
+    // 分组双交互：横向胶囊快速点选 + 右侧胶囊弹窗查看
     const curG=groups.find(g=>g.id===st.archiveGroup)||groups[0];
     $('archiveGroupPickName').textContent=curG?curG.name:'全部';
+    const bar=$('archiveGroupScroll');
+    if(bar){
+      bar.innerHTML=groups.map(g=>
+        '<button class="group-chip'+(g.id===st.archiveGroup?' on':'')+'" data-gid="'+g.id+'">'+esc(g.name)+'</button>'
+      ).join('');
+      bar.querySelectorAll('.group-chip').forEach(b=>b.addEventListener('click',()=>{
+        st.archiveGroup=b.dataset.gid; renderArchive();
+      }));
+    }
 
     // 筛选：分组 + 搜索关键词（匹配占问/分组名/课式文本）
     let list=records.filter(r=>st.archiveGroup==='g_all'||r.gid===st.archiveGroup);
@@ -1059,7 +1268,7 @@
       if(st.archiveSort==='paipan') return String(b.time||'').localeCompare(String(a.time||''));
       return (b.created||0)-(a.created||0);
     });
-    $('archiveCount').textContent='共 '+list.length+' 条'+(st.archiveQuery?'（搜索）':'');
+    // 需求4：不再展示「共 X 条」
     if(!list.length){ $('archiveList').innerHTML='<div class="empty-tip">暂无课式<br><small>排盘后点击「保存」即可归档</small></div>'; return; }
     $('archiveList').innerHTML=list.map(r=>
       '<div class="swipe-item" data-id="'+r.id+'">'+
@@ -1245,6 +1454,8 @@
   // 返回 true 表示网页已处理（不退出）；false 表示可退出。
   window.__appBack = function(){
     if(onResultPage()){ showPage(resultReturnPage); return true; }
+    if(!$('page-groupmanage').classList.contains('hidden')){ showPage('settings'); return true; }
+    if(!$('page-settings').classList.contains('hidden')){ showPage('archive'); return true; }
     if(!$('page-tool').classList.contains('hidden')) return false; // 起课页：交给原生退出
     showPage('tool'); return true; // 档案页：回起课页，不退出
   };
@@ -1256,7 +1467,7 @@
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
   // 数据从原生存储异步加载完成后再渲染分组/档案，避免用默认值闪一下。
   bootstrap().then(()=>{
-    renderGroups();
+    renderGroups(); updateQCount();
     if(!$('page-archive').classList.contains('hidden')) renderArchive();
     if(onResultPage()) rerenderResult();
   });
