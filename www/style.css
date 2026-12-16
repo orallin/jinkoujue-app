@@ -238,7 +238,13 @@ body{background:var(--bg);color:var(--ink);
   display:flex;align-items:center;justify-content:space-between;
   transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y;cursor:default}
 .gm-item.open .gm-card{transform:translateX(-128px)}
-.gm-item.dragging{opacity:.55}
+/* 拖拽排序：浮起的卡片 + 明确落点的虚线占位框 */
+.gm-item.dragging{z-index:999;transition:none}
+.gm-item.dragging .gm-card{
+  box-shadow:0 12px 30px rgba(0,0,0,.18);
+  transform:scale(1.02);border:1px solid rgba(193,18,31,.25);cursor:grabbing}
+.gm-drop-ph{flex:none;border:2px dashed rgba(193,18,31,.55);border-radius:14px;
+  background:rgba(193,18,31,.05);box-sizing:border-box}
 .gm-name{font-size:16px;color:var(--ink)}
 .gm-handle{color:#b0b0b5;font-size:22px;line-height:1;padding:4px 8px;touch-action:none;cursor:grab}
 /* UI 基准：＋ 圆角方形（非圆形、且圆角较大）、居中、文档流底部占位，不悬浮、不遮挡列表。
