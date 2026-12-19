@@ -44,7 +44,7 @@ body{background:var(--bg);color:var(--ink);
   background:#fff;color:#888;font-size:17px;line-height:1;cursor:pointer;display:flex;
   align-items:center;justify-content:center}
 /* 档案页分组胶囊条：横条 + 右侧弹窗入口 */
-.archive-group-bar{margin:2px 0 10px}
+.archive-group-bar{margin:14px 0 10px}
 .archive-group-scroll{gap:6px}
 .group-picker{flex:none;display:flex;align-items:center;gap:3px}
 
@@ -474,8 +474,7 @@ body{background:var(--bg);color:var(--ink);
 @keyframes jkjFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes jkjPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @keyframes jkjSheetUp{from{transform:translateY(24px);opacity:.6}to{transform:translateY(0);opacity:1}}
-/* 页面切换：轻淡入 + 微上移，替代硬切 */
-.page:not(.hidden){animation:jkjFadeUp .22s cubic-bezier(.2,.7,.3,1) both}
+/* 页面切换：瞬时切换，不做淡入淡出（切 tab 动效无意义，已去掉） */
 /* 蒙版淡入（mask 没有 transform，安全） */
 .sheet-mask:not(.hidden),.ios-dialog:not(.hidden),.gejue-dialog:not(.hidden),.qg-dialog:not(.hidden){animation:jkjFadeIn .18s ease-out both}
 /* 中央对话框只做 opacity+scale，不碰定位 translate（靠 left/top+translate 居中，scale 会覆盖） */
@@ -488,14 +487,14 @@ body{background:var(--bg);color:var(--ink);
 /* Toast 淡入 */
 .toast:not(.hidden){animation:jkjFadeIn .18s ease-out both}
 /* 按钮按压：轻微缩放 + 透明度，全局柔化生硬的瞬时反馈 */
-.group-chip,.group-add,.tool-chip,.btn-reset,.btn-pai,.choice-chip,.zhi-grid button,
-.dlg-cancel,.dlg-ok,.ios-dlg-btn,.confirm-btn,.today-btn,.tab,.bottom-nav button,
+.group-add,.tool-chip,.btn-reset,.btn-pai,.choice-chip,.zhi-grid button,
+.dlg-cancel,.dlg-ok,.ios-dlg-btn,.confirm-btn,.today-btn,
 .move-group-item,.back-ico,.shot-ico,.record-save,.btn-save-group,.clear-btn,.refresh-btn{
   transition:background-color .18s ease,color .18s ease,border-color .18s ease,
     transform .14s cubic-bezier(.2,.7,.3,1),opacity .14s ease}
-.group-chip:active,.group-add:active,.tool-chip:active,.btn-reset:active,.btn-pai:active,
+.group-add:active,.tool-chip:active,.btn-reset:active,.btn-pai:active,
 .choice-chip:active,.zhi-grid button:active,.dlg-cancel:active,.dlg-ok:active,
-.ios-dlg-btn:active,.confirm-btn:active,.tab:active,.bottom-nav button:active,
+.ios-dlg-btn:active,.confirm-btn:active,
 .move-group-item:active,.back-ico:active,.shot-ico:active,.record-save:active,
 .btn-save-group:active,.clear-btn:active,.refresh-btn:active{
   transform:scale(.96);opacity:.82}
