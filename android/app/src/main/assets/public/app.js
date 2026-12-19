@@ -1261,14 +1261,17 @@
       pending={x:x,y:y,target:c};
     };
     // 移动：判定方向。纵向 → 接管为拖动排序（先阻止页面滚动）；横向 → 交回左滑手势。
+    // 若事件已不可取消（浏览器已接管为页面滚动），则放弃拖动，避免又滚又拖。
     const movePending=(x,y,e)=>{
       if(!pending) return;
       const dx=x-pending.x, dy=y-pending.y;
       if(Math.abs(dx)<=8&&Math.abs(dy)<=8) return;
       if(Math.abs(dy)>Math.abs(dx)){
-        if(e&&e.cancelable) e.preventDefault();
-        const p=pending; pending=null;
-        if(begin(p.x,p.y,p.target)) drag(x,y,e);
+        if(e&&e.cancelable){
+          e.preventDefault();
+          const p=pending; pending=null;
+          if(begin(p.x,p.y,p.target)) drag(x,y,e);
+        }else pending=null;
       }else pending=null;
     };
 
