@@ -1591,7 +1591,10 @@
   function updateAiBtn(){
     const b=$('aiAnswerBtn'); if(!b) return;
     b.disabled=!lastResult;
-    $('aiAnswerBtnText').textContent = aiIframe ? '解答中…' : 'AI解答';
+    const label = aiIframe ? '解答中…' : 'AI解答';
+    b.setAttribute('aria-label', label);
+    b.setAttribute('title', label);
+    b.classList.toggle('busy', !!aiIframe);
   }
 
   // 按 SPEC §4.2 取值：occasion 三件套 + course=lastResult.result + courseText=J.fmtText(...)
