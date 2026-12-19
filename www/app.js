@@ -633,7 +633,7 @@
   });
 
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
-  function openGejue(title,text,center,tail){
+  function openGejue(title,text,center,tail,spaced){
     $('gejueTitle').textContent=title;
     // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
     const wx = (title && title.length===1) ? (J.GAN_WX[title]||'') : '';
@@ -642,9 +642,9 @@
     const box=$('gejueText');
     box.textContent=text;
     box.classList.toggle('wd-center',!!center);
-    // 有歌诀的神煞：歌诀居中，尾部「主事」段左对齐
+    // 有歌诀的神煞/神将：歌诀居中，尾部「主事」段左对齐；spaced=神将，主事前再空一行
     const old=box.querySelector('.gj-tail'); if(old) old.remove();
-    if(tail){ const d=document.createElement('div'); d.className='gj-tail'; d.textContent=tail; box.appendChild(d); }
+    if(tail){ const d=document.createElement('div'); d.className='gj-tail'+(spaced?' gj-main':''); d.textContent=tail; box.appendChild(d); }
     $('dialogGejue').classList.remove('hidden');
   }
   function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
@@ -681,13 +681,16 @@
         const name=(g['支']==='丑')?'贵人':(g['全名']||g['简称']);
         const key=g['简称'];
         const text=J.GUI_GEJUE[key]||'（暂无该贵神歌诀）';
-        openGejue(name,text,true); // 神将歌诀居中
+        // 贵神歌诀居中，【主事】段左对齐（与将神一致）
+        const m=text.match(/\n\n【主事：】/);
+        if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+2),true);
+        else openGejue(name,text,true);
       }else{
         const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
-        // 将神所主歌居中，主事段左对齐（与神煞弹窗一致）
-        const m=text.match(/\n主事：/);
-        if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+1));
+        // 将神歌诀居中，【主事】段左对齐、与前段空一行
+        const m=text.match(/\n\n【主事：】/);
+        if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+2),true);
         else openGejue(name,text,true);
       }
       return;

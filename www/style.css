@@ -282,6 +282,8 @@ body{background:var(--bg);color:var(--ink);
   white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow-y:auto}
 .gejue-text.wd-center{text-align:center}
 .gejue-text .gj-tail{text-align:left}
+/* 神将【主事】段：与上方歌诀空一行，左对齐分点 */
+.gejue-text .gj-main{margin-top:1.4em}
 .rushi-line{cursor:pointer}
 .rushi-line:active{opacity:.7}
 .gejue-text .gj-label{color:var(--muted);font-size:13px}
