@@ -633,6 +633,19 @@
   });
 
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
+  // 无序列表：把以 · / • 开头的行渲染成真正的 <ul><li>（浏览器圆点），不再用手打 · 字符
+  function bulletItems(text){
+    return String(text||'').split('\n').map(function(s){return s.trim();})
+      .filter(function(s){return /^[·•]/.test(s);})
+      .map(function(s){return s.replace(/^[·•]\s*/,'');});
+  }
+  function appendBullets(parent, items){
+    if(!items.length) return false;
+    const ul=document.createElement('ul'); ul.className='gj-ul';
+    items.forEach(function(it){ const li=document.createElement('li'); li.textContent=it; ul.appendChild(li); });
+    parent.appendChild(ul);
+    return true;
+  }
   function openGejue(title,text,center,tail,spaced,core){
     $('gejueTitle').textContent=title;
     // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
@@ -644,17 +657,27 @@
     box.classList.toggle('wd-center',!!center);
     // 有歌诀的神煞/神将：歌诀居中，尾部「主事」段左对齐；spaced=神将，主事前再空一行
     const old=box.querySelector('.gj-tail'); if(old) old.remove();
-    if(tail){ const d=document.createElement('div'); d.className='gj-tail'+(spaced?' gj-main':''); d.textContent=tail; box.appendChild(d); }
-    // 贵神核心所主：彩色圆角标签 + •核心 + •辅助（GUI_CORE 按显示名索引，值=标签|核心|辅助|分类）
+    if(tail){
+      const d=document.createElement('div'); d.className='gj-tail'+(spaced?' gj-main':'');
+      // 将神主事：首行【主事】作为标题，· 开头的条目改为无序列表
+      var lines=String(tail).split('\n');
+      var headLine=lines[0]||'';
+      if(/^【主事】/.test(headLine)){
+        var h=document.createElement('div'); h.textContent=headLine; d.appendChild(h);
+        appendBullets(d, bulletItems(lines.slice(1).join('\n')));
+      } else {
+        d.textContent=tail;  // 神煞起法/主事等保持原文本
+      }
+      box.appendChild(d);
+    }
+    // 贵神核心所主：彩色圆角标签 + 无序列表（核心/辅助），不再用手打 •
     const oldCore=box.querySelector('.gj-core'); if(oldCore) oldCore.remove();
     if(core){
       const parts=core.split('|');
       const wrap=document.createElement('div'); wrap.className='gj-core';
       const tag=document.createElement('span'); tag.className='gj-core-tag cat-'+parts[3]; tag.textContent=parts[0];
       const list=document.createElement('div'); list.className='gj-core-list';
-      const l1=document.createElement('div'); l1.textContent='• 核心：'+parts[1];
-      const l2=document.createElement('div'); l2.textContent='• 辅助：'+parts[2];
-      list.appendChild(l1); list.appendChild(l2);
+      appendBullets(list, ['核心：'+parts[1], '辅助：'+parts[2]]);
       wrap.appendChild(tag); wrap.appendChild(list);
       box.appendChild(wrap);
     }
@@ -699,7 +722,7 @@
         const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
         // 将神歌诀居中，【主事】段左对齐、与前段空一行
-        const m=text.match(/\n\n【主事：】/);
+        const m=text.match(/\n\n【主事】/);
         if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+2),true);
         else openGejue(name,text,true);
       }

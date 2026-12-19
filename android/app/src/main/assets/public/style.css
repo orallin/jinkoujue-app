@@ -292,6 +292,9 @@ body{background:var(--bg);color:var(--ink);
 .gj-core-tag.cat-bad{background:#fdecec;color:#e03131}
 .gj-core-tag.cat-gray{background:#eeeff1;color:#6b6b70}
 .gejue-text .gj-core-list{margin-top:6px;line-height:1.8}
+/* 主事/核心条目：真正的无序列表圆点，左对齐、缩进留白 */
+.gejue-text .gj-ul{margin:6px 0 0;padding-left:22px;text-align:left;list-style-type:disc}
+.gejue-text .gj-ul li{margin:3px 0;line-height:1.8;text-align:left}
 .rushi-line{cursor:pointer}
 .rushi-line:active{opacity:.7}
 .gejue-text .gj-label{color:var(--muted);font-size:13px}
