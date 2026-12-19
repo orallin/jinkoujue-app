@@ -633,7 +633,7 @@
   });
 
   // ---------- 歌诀详情蒙版（贵神/将神/动象） ----------
-  function openGejue(title,text,center,tail,spaced){
+  function openGejue(title,text,center,tail,spaced,core){
     $('gejueTitle').textContent=title;
     // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持默认红色
     const wx = (title && title.length===1) ? (J.GAN_WX[title]||'') : '';
@@ -645,6 +645,19 @@
     // 有歌诀的神煞/神将：歌诀居中，尾部「主事」段左对齐；spaced=神将，主事前再空一行
     const old=box.querySelector('.gj-tail'); if(old) old.remove();
     if(tail){ const d=document.createElement('div'); d.className='gj-tail'+(spaced?' gj-main':''); d.textContent=tail; box.appendChild(d); }
+    // 贵神核心所主：彩色圆角标签 + •核心 + •辅助（GUI_CORE 按显示名索引，值=标签|核心|辅助|分类）
+    const oldCore=box.querySelector('.gj-core'); if(oldCore) oldCore.remove();
+    if(core){
+      const parts=core.split('|');
+      const wrap=document.createElement('div'); wrap.className='gj-core';
+      const tag=document.createElement('span'); tag.className='gj-core-tag cat-'+parts[3]; tag.textContent=parts[0];
+      const list=document.createElement('div'); list.className='gj-core-list';
+      const l1=document.createElement('div'); l1.textContent='• 核心：'+parts[1];
+      const l2=document.createElement('div'); l2.textContent='• 辅助：'+parts[2];
+      list.appendChild(l1); list.appendChild(l2);
+      wrap.appendChild(tag); wrap.appendChild(list);
+      box.appendChild(wrap);
+    }
     $('dialogGejue').classList.remove('hidden');
   }
   function closeGejue(){ $('dialogGejue').classList.add('hidden'); }
@@ -679,12 +692,9 @@
       if(row.dataset.gj==='gui'){
         const g=f['贵神'];
         const name=(g['支']==='丑')?'贵人':(g['全名']||g['简称']);
-        const key=g['简称'];
-        const text=J.GUI_GEJUE[key]||'（暂无该贵神歌诀）';
-        // 贵神歌诀居中，【主事】段左对齐（与将神一致）
-        const m=text.match(/\n\n【主事：】/);
-        if(m) openGejue(name,text.slice(0,m.index),true,text.slice(m.index+2),true);
-        else openGejue(name,text,true);
+        const text=J.GUI_GEJUE[g['简称']]||'（暂无该贵神歌诀）';
+        // 贵神：歌诀居中 + 彩色标签核心所主（旧【主事】已取消，主事段不再显示）
+        openGejue(name,text,true,null,false,J.GUI_CORE[name]||'');
       }else{
         const j=f['将神'], name=J.JIANG_NAMES[j['支']]||j['支'];
         const text=J.JIANG_GEJUE[j['支']]||'（暂无该将神歌诀）';
