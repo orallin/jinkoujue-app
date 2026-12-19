@@ -1590,7 +1590,8 @@
 
   function updateAiBtn(){
     const b=$('aiAnswerBtn'); if(!b) return;
-    b.disabled=!lastResult;
+    b.classList.toggle('disabled', !lastResult);
+    b.setAttribute('aria-disabled', lastResult ? 'false' : 'true');
     const label = aiIframe ? '解答中…' : 'AI解答';
     b.setAttribute('aria-label', label);
     b.setAttribute('title', label);
@@ -1698,11 +1699,15 @@
     try{ $('aiAnswerBtn').focus(); }catch(e){} // 焦点归还
   }
 
-  $('aiAnswerBtn').addEventListener('click', ()=>{
+  function onAiAnswerActivate(){
     if(!lastResult){ toast('请先排盘'); return; }
     const p=buildDuankePayload();
     if(!p){ toast('请先排盘'); return; }
     showAiPanel(p);
+  }
+  $('aiAnswerBtn').addEventListener('click', onAiAnswerActivate);
+  $('aiAnswerBtn').addEventListener('keydown', e=>{
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); onAiAnswerActivate(); }
   });
   $('aiPanelClose').addEventListener('click', closeAiPanel);
   $('aiPanel').addEventListener('click', e=>{ if(e.target===$('aiPanel')) closeAiPanel(); }); // 点 H5 区外

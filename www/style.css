@@ -534,14 +534,15 @@ body{background:var(--bg);color:var(--ink);
 .rh-right{display:flex;align-items:center;gap:12px}
 .ai-answer-btn{
   position:relative;display:inline-flex;align-items:center;justify-content:center;
-  width:40px;height:40px;padding:0;border-radius:12px;background:var(--red);color:#fff
+  width:32px;height:32px;padding:0;border-radius:10px;background:var(--red);color:#fff;
+  cursor:pointer;user-select:none
 }
-/* 视觉 40px，伪元素把触控区扩到 48px（不改变布局，不挤动课式列） */
-.ai-answer-btn::after{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
+/* 视觉 32px，伪元素把触控区扩到 48px（不改变布局，不挤动课式列） */
+.ai-answer-btn::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px}
 .ai-answer-btn:active{background:var(--red-press)}
 .ai-answer-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .ai-answer-btn.busy svg{animation:ai-spin 1s linear infinite}
-.ai-answer-btn:disabled{background:#e5e5e8;color:#8a8a8f;cursor:not-allowed}
+.ai-answer-btn.disabled{background:#e5e5e8;color:#8a8a8f;cursor:not-allowed}
 @keyframes ai-spin{to{transform:rotate(360deg)}}
 
 .ai-panel{
