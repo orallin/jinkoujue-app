@@ -495,7 +495,7 @@
       const opts=buildOpts();
       const r=J.build(opts);
       lastResult={opts:opts, result:r};
-      renderResultInfo(); updateResultTools();
+      renderResultInfo(); updateResultTools(); updateAiBtn();
       $('resultKe').innerHTML=renderKe(r);
       $('duankeBody').innerHTML=renderDuanke(r);
     }catch(e){ toast('重排失败：'+e.message); }
@@ -508,7 +508,7 @@
       lastResult={opts:opts, result:r};
       currentRecordId=null;
       resultReturnPage='tool'; // 由起课页排盘进入
-      renderResultInfo(); updateResultTools(); renderRecordInfo();
+      renderResultInfo(); updateResultTools(); renderRecordInfo(); updateAiBtn();
       $('resultKe').innerHTML=renderKe(r);
       $('duankeBody').innerHTML=renderDuanke(r);
       closeDuanke();
@@ -1520,6 +1520,7 @@
     updateResultTools();
     const rr=J.build(r.opts);
     lastResult={opts:r.opts, result:rr};
+    updateAiBtn();
     $('resultKe').innerHTML=renderKe(rr);
     $('duankeBody').innerHTML=renderDuanke(rr);
     closeDuanke();
@@ -1544,7 +1545,7 @@
   $('deleteConfirm').addEventListener('click',()=>{
     if(deleteTargetId){
       records=records.filter(x=>x.id!==deleteTargetId); save(K_RECORDS,records);
-      if(currentRecordId===deleteTargetId){ lastResult=null; currentRecordId=null; }
+      if(currentRecordId===deleteTargetId){ lastResult=null; currentRecordId=null; updateAiBtn(); }
       toast('已删除');
     }
     closeAll(); renderArchive();
@@ -1584,8 +1585,135 @@
     showPage('tool'); return true; // 档案页：回起课页，不退出
   };
 
+  // ---------- AI 断课入口（SPEC §5：iframe 宿主，按钮在 .result-head，不在 topbarActions） ----------
+  let aiIframe=null, aiPayload=null, aiLastText='', aiMsgHandler=null, aiEscHandler=null, aiToastTimer=null;
+
+  function updateAiBtn(){
+    const b=$('aiAnswerBtn'); if(!b) return;
+    b.disabled=!lastResult;
+    $('aiAnswerBtnText').textContent = aiIframe ? '解答中…' : 'AI解答';
+  }
+
+  // 按 SPEC §4.2 取值：occasion 三件套 + course=lastResult.result + courseText=J.fmtText(...)
+  function buildDuankePayload(){
+    if(!lastResult) return null;
+    return {
+      schemaVersion:1,
+      occasion:{ question:st.question||'', time:st.time||'', difeng:st.difeng||'' },
+      course:lastResult.result,
+      courseText:J.fmtText(lastResult.result)
+    };
+  }
+
+  function panelToast(level, message){
+    const t=$('aiPanelToast');
+    const ok=['success','danger','info','warning'].indexOf(level)>=0;
+    t.setAttribute('data-level', ok?level:'info');
+    t.textContent=String(message||'').slice(0,200); // 纯文本，禁止 HTML 解析
+    t.classList.remove('hidden');
+    clearTimeout(aiToastTimer);
+    aiToastTimer=setTimeout(()=>t.classList.add('hidden'),1800);
+  }
+
+  function getOrCreateIframe(){
+    let f=$('aiIframe');
+    if(f) return f;
+    f=document.createElement('iframe');
+    f.id='aiIframe'; f.className='ai-iframe'; f.title='智能断课';
+    f.setAttribute('allow','clipboard-write');
+    $('aiPanel').querySelector('.ai-panel-wrap').insertBefore(f, $('aiPanelToast'));
+    return f;
+  }
+
+  function showAiPanel(payload){
+    if(aiIframe){ try{ aiIframe.focus(); }catch(e){} return; } // 重复点击只聚焦，不开第二个 iframe
+    aiPayload=payload; aiLastText='';
+    $('aiAdoptToRecord').classList.add('hidden');
+    $('aiPanelToast').classList.add('hidden');
+    $('aiPanel').classList.remove('hidden');
+    const frame=getOrCreateIframe();
+    aiIframe=frame;
+
+    aiMsgHandler=function(e){
+      try{
+        if(!aiIframe || e.source!==aiIframe.contentWindow) return; // 只信本 iframe
+        const d=e.data;
+        if(!d || d.source!=='jkj-ai') return;
+        const p=d.payload;
+        if(d.type==='result'){
+          if(p && p.ok===true && typeof p.text==='string'){
+            aiLastText=p.text;
+            $('aiAdoptToRecord').classList.remove('hidden'); // 显式采用，不自动覆盖记录
+          }
+        }else if(d.type==='toast'){
+          panelToast(p && p.level, p && p.message);
+        }else if(d.type==='state'){
+          const busy=(p==='loading'||p==='streaming');
+          $('aiAnswerBtn').setAttribute('aria-busy', busy?'true':'false');
+        }else if(d.type==='error'){
+          // H5 已就地渲染错误卡；宿主只报短反馈，不重复播报正文
+          if(p && p.message) panelToast('danger','断课未完成');
+        }else if(d.type==='close'){
+          closeAiPanel();
+        }
+      }catch(err){} // 单个坏监听器不得破坏课式页主流程
+    };
+    window.addEventListener('message', aiMsgHandler);
+
+    frame.addEventListener('load', function onLoad(){
+      frame.removeEventListener('load', onLoad);
+      try{
+        const w=frame.contentWindow;
+        if(w && w.JKJAI && typeof w.JKJAI.open==='function'){
+          w.JKJAI.open(aiPayload, {autoStart:true});
+        }
+      }catch(err){ panelToast('danger','断课模块加载失败'); }
+    });
+    frame.src='ai-duanke/index.html';
+
+    aiEscHandler=function(e){ if(e.key==='Escape'){ e.preventDefault(); closeAiPanel(); } };
+    document.addEventListener('keydown', aiEscHandler);
+    $('aiPanelClose').focus();
+    updateAiBtn();
+  }
+
+  function closeAiPanel(){
+    if($('aiPanel').classList.contains('hidden') && !aiIframe) return;
+    if(aiMsgHandler){ window.removeEventListener('message', aiMsgHandler); aiMsgHandler=null; } // 先摘监听
+    if(aiEscHandler){ document.removeEventListener('keydown', aiEscHandler); aiEscHandler=null; }
+    clearTimeout(aiToastTimer);
+    try{
+      const w=aiIframe && aiIframe.contentWindow;
+      if(w && w.JKJAI && typeof w.JKJAI.close==='function') w.JKJAI.close();
+    }catch(e){}
+    if(aiIframe){ aiIframe.src='about:blank'; try{ aiIframe.remove(); }catch(e){} aiIframe=null; } // 再销毁 iframe
+    $('aiPanel').classList.add('hidden');
+    $('aiAdoptToRecord').classList.add('hidden');
+    $('aiPanelToast').classList.add('hidden');
+    aiPayload=null; aiLastText='';
+    updateAiBtn();
+    try{ $('aiAnswerBtn').focus(); }catch(e){} // 焦点归还
+  }
+
+  $('aiAnswerBtn').addEventListener('click', ()=>{
+    if(!lastResult){ toast('请先排盘'); return; }
+    const p=buildDuankePayload();
+    if(!p){ toast('请先排盘'); return; }
+    showAiPanel(p);
+  });
+  $('aiPanelClose').addEventListener('click', closeAiPanel);
+  $('aiPanel').addEventListener('click', e=>{ if(e.target===$('aiPanel')) closeAiPanel(); }); // 点 H5 区外
+  $('aiAdoptToRecord').addEventListener('click', ()=>{
+    if(!aiLastText) return;
+    $('recordDuanke').value=aiLastText; // 仅在用户显式点击时写入，不自动覆盖
+    saveRecordNotes();
+    toast('已采用到记录');
+    panelToast('success','已采用到记录');
+  });
+
   // ---------- 初始化 ----------
   setNow();
+  updateAiBtn();
   window.JKJToast=toast;
   if(window.JKJCalendar) window.JKJCalendar.init();
   $('difengVal').textContent=st.difeng; $('jiangVal').textContent=boundaryText();
