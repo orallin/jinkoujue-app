@@ -1176,22 +1176,25 @@
       }));
     });
   }
-  // 分组拖拽排序（标准手感）：按住 ⠿ 拖动，卡片浮起跟手，列表留出虚线占位框显示落点，松手落框并保存。
+  // 分组拖拽排序（标准手感）：整行纵向拖动即可排序，横向滑动仍是左滑；
+  // 被拖卡片浮起跟手，列表留出虚线占位框显示落点，松手落框并保存。与原生版交互一致。
   function bindGroupDrag(){
     const list=$('groupManageList');
     if(groupDragBound) return;
     groupDragBound=true;
     let dragEl=null, ph=null, startX=0, startY=0, offX=0, offY=0, moved=false;
+    let pending=null; // {x,y,target}：已按下、尚未判定方向
 
     const begin=(x,y,target)=>{
       const item=target.closest('.gm-item');
-      if(!item) return;
+      if(!item) return false;
       const r=item.getBoundingClientRect();
       dragEl=item; moved=false;
       startX=x; startY=y; offX=x-r.left; offY=y-r.top;
       // 若该项正处于左滑打开状态，先复位，避免卡片带着位移浮起
       item.classList.remove('open');
-      const card=item.querySelector('.gm-card'); if(card) card.style.transform='';
+      const card=item.querySelector('.gm-card');
+      if(card){ card.style.transform=''; card.style.transition=''; }
 
       // 占位框：高度与原项一致，放在原位置，明确「松手落这里」
       ph=document.createElement('div');
@@ -1206,6 +1209,7 @@
       item.style.left=r.left+'px';
       item.style.top=r.top+'px';
       item.style.margin='0';
+      return true;
     };
     const drag=(x,y,e)=>{
       if(!dragEl) return;
@@ -1225,6 +1229,7 @@
       else if(list.lastElementChild!==ph){ list.appendChild(ph); }
     };
     const finish=()=>{
+      pending=null;
       if(!dragEl) return;
       const wasMoved=moved;
       // 卡片落回占位框位置，清理浮起样式
@@ -1244,19 +1249,49 @@
     };
 
     const handleOf=t=>t&&t.closest?t.closest('.gm-handle'):null;
+    const cardOf=t=>t&&t.closest?t.closest('.gm-card'):null;
+
+    // 按下：手柄立即进入拖动（touch-action:none，不会被页面滚动抢走）；
+    // 卡片其它位置先按住不放，等移动方向判定后再决定是拖动排序还是交给左滑。
+    const press=(x,y,target,e)=>{
+      if(target.closest('.swipe-actions')) return;
+      const h=handleOf(target);
+      if(h){ if(e&&e.cancelable) e.preventDefault(); begin(x,y,h); return; }
+      const c=cardOf(target); if(!c) return;
+      pending={x:x,y:y,target:c};
+    };
+    // 移动：判定方向。纵向 → 接管为拖动排序（先阻止页面滚动）；横向 → 交回左滑手势。
+    const movePending=(x,y,e)=>{
+      if(!pending) return;
+      const dx=x-pending.x, dy=y-pending.y;
+      if(Math.abs(dx)<=8&&Math.abs(dy)<=8) return;
+      if(Math.abs(dy)>Math.abs(dx)){
+        if(e&&e.cancelable) e.preventDefault();
+        const p=pending; pending=null;
+        if(begin(p.x,p.y,p.target)) drag(x,y,e);
+      }else pending=null;
+    };
+
     list.addEventListener('touchstart',e=>{
-      const h=handleOf(e.target); if(!h||!e.touches[0]) return;
-      if(e.cancelable) e.preventDefault();
-      begin(e.touches[0].clientX,e.touches[0].clientY,h);
+      if(!e.touches[0]) return;
+      press(e.touches[0].clientX,e.touches[0].clientY,e.target,e);
     },{passive:false});
     list.addEventListener('mousedown',e=>{
-      const h=handleOf(e.target); if(!h) return;
-      e.preventDefault(); begin(e.clientX,e.clientY,h);
+      press(e.clientX,e.clientY,e.target,e);
+      if(!pending&&!dragEl) e.preventDefault();
     });
-    window.addEventListener('touchmove',e=>{ if(dragEl&&e.touches[0]) drag(e.touches[0].clientX,e.touches[0].clientY,e); },{passive:false});
+    window.addEventListener('touchmove',e=>{
+      if(!e.touches[0]) return;
+      const x=e.touches[0].clientX, y=e.touches[0].clientY;
+      if(dragEl){ drag(x,y,e); return; }
+      movePending(x,y,e);
+    },{passive:false});
     window.addEventListener('touchend',finish);
     window.addEventListener('touchcancel',finish);
-    window.addEventListener('mousemove',e=>{ if(dragEl) drag(e.clientX,e.clientY,e); });
+    window.addEventListener('mousemove',e=>{
+      if(dragEl){ drag(e.clientX,e.clientY,e); return; }
+      movePending(e.clientX,e.clientY,e);
+    });
     window.addEventListener('mouseup',finish);
   }
   $('groupManageBack').addEventListener('click',()=>showPage('settings'));

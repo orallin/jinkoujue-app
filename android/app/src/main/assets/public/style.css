@@ -236,7 +236,8 @@ body{background:var(--bg);color:var(--ink);
 .gm-item{border-radius:14px;flex:none}
 .gm-card{position:relative;background:#fff;border-radius:14px;padding:18px 16px;
   display:flex;align-items:center;justify-content:space-between;
-  transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y;cursor:default}
+  transition:transform .22s cubic-bezier(.25,.8,.25,1);touch-action:pan-y;cursor:default;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .gm-item.open .gm-card{transform:translateX(-128px)}
 /* 拖拽排序：浮起的卡片 + 明确落点的虚线占位框 */
 .gm-item.dragging{z-index:999;transition:none}
