@@ -4,6 +4,8 @@ buildscript {
     
     repositories {
         google()
+        // Maven Central 官方镜像（避免 repo.maven.apache.org 偶发 429 限流），失败自动回退 mavenCentral()
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
         mavenCentral()
     }
     dependencies {
@@ -20,6 +22,8 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Maven Central 官方镜像（避免 repo.maven.apache.org 偶发 429 限流），失败自动回退 mavenCentral()
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
         mavenCentral()
     }
 }
