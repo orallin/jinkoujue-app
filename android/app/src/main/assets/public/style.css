@@ -534,11 +534,11 @@ body{background:var(--bg);color:var(--ink);
 .rh-right{display:flex;align-items:center;gap:12px}
 .ai-answer-btn{
   position:relative;display:inline-flex;align-items:center;justify-content:center;
-  width:32px;height:32px;padding:0;border-radius:10px;background:var(--red);color:#fff;
+  box-sizing:border-box;width:20px;height:20px;padding-right:2px;border-radius:8px;background:var(--red);color:#fff;
   cursor:pointer;user-select:none
 }
-/* 视觉 32px，伪元素把触控区扩到 48px（不改变布局，不挤动课式列） */
-.ai-answer-btn::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px}
+/* 视觉 20px，伪元素把触控区扩到 44px（不改变布局，不挤动课式列） */
+.ai-answer-btn::after{content:"";position:absolute;left:-12px;right:-12px;top:-12px;bottom:-12px}
 .ai-answer-btn:active{background:var(--red-press)}
 .ai-answer-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .ai-answer-btn.busy svg{animation:ai-spin 1s linear infinite}
