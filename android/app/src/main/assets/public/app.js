@@ -550,6 +550,45 @@
 
   // 课式页工具按钮
   $('toolDifeng').addEventListener('click',()=>openDifengSheet('更换地分'));
+
+  // 课式页内嵌日历（仅月历视图，复用 JKJCalendar 的月历渲染与日期选择弹窗）
+  const calEmbed = (()=>{
+    const d=new Date();
+    return {
+      sel:{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes()},
+      view:{y:d.getFullYear(),m:d.getMonth()+1,d:1,h:0,mi:0},
+      open:false
+    };
+  })();
+  function renderResultCal(){
+    if(!window.JKJCalendar) return;
+    $('rcTitle').textContent=calEmbed.view.y+'年'+calEmbed.view.m+'月';
+    $('rcGrid').innerHTML=window.JKJCalendar.buildMonthHtml(calEmbed.view, calEmbed.sel);
+    $('rcGrid').querySelectorAll('.cal-cell').forEach(b=>b.addEventListener('click',()=>{
+      calEmbed.sel={y:+b.dataset.y,m:+b.dataset.m,d:+b.dataset.d,h:calEmbed.sel.h,mi:calEmbed.sel.mi};
+      calEmbed.view={y:calEmbed.sel.y,m:calEmbed.sel.m,d:1,h:0,mi:0};
+      renderResultCal();
+    }));
+  }
+  $('toolCalendar').addEventListener('click',()=>{
+    calEmbed.open=!calEmbed.open;
+    $('resultCal').classList.toggle('hidden',!calEmbed.open);
+    if(calEmbed.open) renderResultCal();
+  });
+  $('rcTitleBtn').addEventListener('click',()=>{
+    if(window.JKJCalendar) window.JKJCalendar.openPicker(calEmbed.sel, p=>{
+      calEmbed.sel=p; calEmbed.view={y:p.y,m:p.m,d:1,h:0,mi:0};
+      renderResultCal();
+    });
+  });
+  $('rcPrev').addEventListener('click',()=>{
+    calEmbed.view.m--; if(calEmbed.view.m<1){calEmbed.view.m=12;calEmbed.view.y--;}
+    renderResultCal();
+  });
+  $('rcNext').addEventListener('click',()=>{
+    calEmbed.view.m++; if(calEmbed.view.m>12){calEmbed.view.m=1;calEmbed.view.y++;}
+    renderResultCal();
+  });
   // 复制：优先 execCommand（WebView/本地预览里 Clipboard API 常被拒绝），失败再回退 Clipboard API
   function copyTextSync(text){
     try{

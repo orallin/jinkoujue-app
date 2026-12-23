@@ -130,12 +130,20 @@ body{background:var(--bg);color:var(--ink);
 .duanke-body{padding:0 12px 8px;border-top:1px solid var(--line);
   font-size:14px;line-height:1.7;word-break:break-word;font-weight:400}
 .duanke-body>div{margin-top:3px}
-/* 课式页操作按钮行 */
-.result-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+/* 课式页操作按钮行（单行横向可滚动，与截图一致） */
+.result-tools{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  margin-bottom:12px;padding-bottom:2px}
+.result-tools::-webkit-scrollbar{display:none}
 .tool-chip{flex:none;padding:4px 10px;border:1px solid #d8d8dc;border-radius:14px;
   background:#fff;color:#333;font-size:12px;line-height:16px;cursor:pointer;white-space:nowrap}
 .tool-chip b{font-weight:600;color:var(--ink)}
 .tool-chip .chev{color:#999}
+/* 课式页内嵌日历：仅月历视图，复用日历页的 .cal-* 样式 */
+.result-cal{background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:10px 8px 8px;margin-bottom:12px;overflow:hidden}
+.result-cal .cal-head{margin:0 4px 12px}
+.result-cal .cal-week{padding:0 4px}
+.result-cal .cal-grid{border:none;border-radius:0;padding:0;margin-bottom:0;background:transparent}
 /* 记录信息折叠栏 */
 .record-card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
 .record-head{display:flex;align-items:center;padding:14px 16px;cursor:pointer;font-size:15px;gap:4px}

@@ -42,24 +42,29 @@
     return {label:label, marked:!!(sf.length||lf.length||jq)};
   }
 
-  function renderGrid(){
-    const first=new Date(st.view.y,st.view.m-1,1);
+  // 月历 42 格 HTML：底部日历页与课式页内嵌日历共用，保证视觉与数据完全一致
+  function buildGridHtml(view, sel){
+    const first=new Date(view.y,view.m-1,1);
     // JS 周日=0；月历按周一起始：周一=0
     const lead=(first.getDay()+6)%7;
-    const start=new Date(st.view.y,st.view.m-1,1-lead);
+    const start=new Date(view.y,view.m-1,1-lead);
     const out=[];
     for(let i=0;i<42;i++){
       const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
-      const p={y:dt.getFullYear(),m:dt.getMonth()+1,d:dt.getDate(),h:st.sel.h,mi:st.sel.mi};
+      const p={y:dt.getFullYear(),m:dt.getMonth()+1,d:dt.getDate(),h:sel.h||0,mi:sel.mi||0};
       const s=solarOf(p), l=s.getLunar(), info=cellLabel(s,l);
       const wk=dt.getDay()===0||dt.getDay()===6;
-      const other=dt.getMonth()!==st.view.m-1;
-      const on=sameDay(p,st.sel);
+      const other=dt.getMonth()!==view.m-1;
+      const on=sameDay(p,sel);
       out.push('<button class="cal-cell'+(wk?' wk':'')+(other?' other':'')+(on?' sel':'')+'" data-y="'+p.y+'" data-m="'+p.m+'" data-d="'+p.d+'">'+
         '<span class="d">'+p.d+'</span><span class="l">'+esc(info.label)+'</span>'+
         '<span class="g">'+esc(l.getDayInGanZhi())+'</span>'+(info.marked?'<span class="dot"></span>':'')+'</button>');
     }
-    $('calGrid').innerHTML=out.join('');
+    return out.join('');
+  }
+
+  function renderGrid(){
+    $('calGrid').innerHTML=buildGridHtml(st.view,st.sel);
     $('calGrid').querySelectorAll('.cal-cell').forEach(b=>b.addEventListener('click',()=>{
       st.sel={y:+b.dataset.y,m:+b.dataset.m,d:+b.dataset.d,h:st.sel.h,mi:st.sel.mi};
       st.view={y:st.sel.y,m:st.sel.m,d:1,h:0,mi:0};
@@ -168,8 +173,8 @@
   function selSolar(p){
     return Solar.fromYmdHms(p.y,p.m,p.d,p.h||0,p.mi||0,0);
   }
-  function syncWheelFromSelected(){
-    const p=st.sel;
+  function syncWheelFromSelected(base){
+    const p=base||st.sel;
     if(st.mode==='solar'){
       st.wheel={y:p.y,m:p.m,d:p.d,h:p.h,mi:p.mi};
     }else{
@@ -276,8 +281,12 @@
     $('sheetMask').classList.add('hidden');
     $('sheetCalendarDate').classList.add('hidden');
   }
-  function openPicker(){
-    syncWheelFromSelected();
+  // 支持传入外部基准日期与回调：课式页内嵌日历复用同一日期选择弹窗，不改写日历页自身状态
+  let pickerOnPick=null;
+  function openPicker(base, onPick){
+    pickerOnPick = typeof onPick==='function' ? onPick : null;
+    if(pickerOnPick) st.mode='solar';
+    syncWheelFromSelected(pickerOnPick ? base : null);
     document.querySelectorAll('#calDateTabs [data-cal-mode]').forEach(b=>b.classList.toggle('on',b.dataset.calMode===st.mode));
     $('calDateInput').value='';
     openSheetLocal('sheetCalendarDate');
@@ -297,12 +306,16 @@
       const s=Lunar.fromYmdHms(w.y,w.m,w.d,w.h,w.mi,0).getSolar();
       p={y:s.getYear(),m:s.getMonth(),d:s.getDay(),h:w.h,mi:w.mi};
     }
+    if(pickerOnPick){
+      const cb=pickerOnPick; pickerOnPick=null;
+      closeSheetLocal(); cb(p); return;
+    }
     st.sel=p; st.view={y:p.y,m:p.m,d:1,h:0,mi:0};
     renderAll(); closeSheetLocal();
   }
 
   function init(){
-    $('calTitleBtn').addEventListener('click',openPicker);
+    $('calTitleBtn').addEventListener('click',()=>openPicker());
     $('calPrev').addEventListener('click',()=>{
       st.view.m--; if(st.view.m<1){st.view.m=12;st.view.y--;} renderHeader(); renderGrid();
     });
@@ -347,5 +360,6 @@
     st.view={y:st.sel.y,m:st.sel.m,d:st.sel.d,h:0,mi:0};
     renderAll();
   }
-  window.JKJCalendar={ init:init, onShow:renderAll, goToday:goToday };
+  window.JKJCalendar={ init:init, onShow:renderAll, goToday:goToday,
+    buildMonthHtml:buildGridHtml, openPicker:openPicker };
 })();

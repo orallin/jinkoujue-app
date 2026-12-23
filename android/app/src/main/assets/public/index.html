@@ -126,8 +126,22 @@
     <div class="result-tools" id="resultTools">
       <button class="tool-chip" id="toolDifeng">更换地分[<b id="toolDifengVal">子</b>] <span class="chev">▾</span></button>
       <button class="tool-chip" id="toolQuangong">全宫</button>
+      <button class="tool-chip" id="toolCalendar">日历</button>
       <button class="tool-chip" id="toolCopy">复制</button>
       <button class="tool-chip" id="saveBtn">保存</button>
+    </div>
+
+    <!-- 课式页内嵌日历（仅月历视图，与底部日历页共用同一套月历渲染） -->
+    <div class="result-cal hidden" id="resultCal">
+      <div class="cal-head">
+        <button class="cal-title" id="rcTitleBtn"><span id="rcTitle"></span><span class="cal-caret"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="cal-head-actions">
+          <button class="cal-arrow" id="rcPrev" aria-label="上个月"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="cal-arrow" id="rcNext" aria-label="下个月"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div class="cal-week"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span class="wk">周六</span><span class="wk">周日</span></div>
+      <div class="cal-grid" id="rcGrid"></div>
     </div>
 
     <!-- 记录信息 -->
